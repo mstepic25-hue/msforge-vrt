@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2F5D45">
+<title>MS Forge Vrt</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#F3F4F1;--card:#FFFFFF;--ink:#1B1F1C;--muted:#5B635D;--line:#DDE1DB;--moss:#2F5D45;--mossl:#E3ECE5;--cor:#A9471F;--corl:#F6E5DC;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--st)) 12px 8px;background:var(--card);border-bottom:1px solid var(--line);min-height:56px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:42px;cursor:pointer}
+button.pri{background:var(--moss);color:#fff;border-color:var(--moss)}
+button.warn{color:var(--cor);border-color:#e7c5b6}
+button.icon{width:42px;padding:0;font-size:19px}
+button[aria-pressed=true]{background:var(--mossl);border-color:var(--moss)}
+button:disabled{opacity:.45}
+main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:2px}
+input[type=text],input[type=number],select,textarea{font:inherit;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:42px;width:100%}
+textarea{min-height:84px;resize:vertical}
+input[type=range]{width:100%}
+nav.tabs{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+nav.tabs button{flex:1;border:0;border-radius:0;background:none;padding:6px 2px;min-height:58px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button[aria-selected=true]{color:var(--moss);font-weight:650}
+nav.tabs svg{width:22px;height:22px}
+.proj{display:flex;gap:12px;align-items:center;cursor:pointer}
+.proj img,.proj .ph{width:84px;height:62px;border-radius:10px;object-fit:cover;background:#ddd;flex:none}
+.pair{position:relative;border-radius:12px;overflow:hidden;background:#ddd}
+.pair img{display:block;width:100%;height:auto}
+.pair .before{position:absolute;inset:0;overflow:hidden}
+.pair .before img{width:100%;height:100%;object-fit:cover}
+.pair .lab{position:absolute;top:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
+canvas.mask{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;background:#ddd}
+.stage{position:relative;height:min(62dvh,640px);background:#E9EAE4;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.stage svg,.stage canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage .hint{position:absolute;left:10px;top:8px;right:60px;font-size:12px;color:var(--muted);pointer-events:none}
+.stage .zb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.stage .zb button{width:44px;height:44px;padding:0;font-size:20px;border-radius:50%}
+.btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.btns button{font-size:13px;padding:8px 6px;min-height:44px}
+.calc{background:var(--mossl);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:5px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.toast{position:fixed;left:50%;bottom:calc(80px + var(--sb));transform:translateX(-50%);background:#1B1F1C;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;max-width:90vw;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--mossl);color:var(--moss);font-size:12px;margin:2px 4px 2px 0}
+.pill.r{background:var(--corl);color:var(--cor)}
+@media(min-width:900px){ .planlay{display:grid;grid-template-columns:1fr 360px;gap:12px} .planlay .stage{height:calc(100dvh - 200px)} }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon" id="back" aria-label="Natrag" style="display:none">←</button>
+  <h1 id="title">MS Forge Vrt</h1>
+  <span id="hbtns" class="row"></span>
+</header>
+<main id="main"><div class="wrap" id="view"></div></main>
+<nav class="tabs" id="tabs" style="display:none" role="tablist" aria-label="Dijelovi projekta">
+  <button role="tab" data-t="slike" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg>Slike</button>
+  <button role="tab" data-t="tlocrt" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Tlocrt i 3D</button>
+  <button role="tab" data-t="trosak" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Količine</button>
+  <button role="tab" data-t="list" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>List</button>
+  <button role="tab" data-t="postavke" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Projekt</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileProj" accept=".json,application/json" hidden>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="plan.js"></script>
+<script src="three.min.js" defer></script>
+<script src="view3d.js" defer></script>
+<script src="sheet.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
