@@ -68,14 +68,15 @@ async function homeView(v){
 function wizard(v){
   v.innerHTML=`<div class="card"><h2>Novi projekt</h2>
    <label for="w-n">Naziv</label><input type="text" id="w-n" placeholder="npr. Dvorište Karlovac">
-   <label for="w-p" style="margin-top:8px">Mjesto</label><input type="text" id="w-p" placeholder="npr. Karlovac">
+   <label for="w-p" style="margin-top:8px">Mjesto</label><input type="text" id="w-p" placeholder="npr. Karlovac">${Loc.html('wl')}
    <h3>Koliko sunca ima dvorište?</h3><div class="row" id="w-l"><button data-l="sunce">Sunce</button><button data-l="polu" aria-pressed="true">Polusjena</button><button data-l="sjena">Sjena</button></div>
    <h3>Kuća (približno, za tlocrt)</h3><div class="f"><div><label for="w-hl">Dužina (m)</label><input type="number" id="w-hl" value="10" step="0.5" inputmode="decimal"></div><div><label for="w-hw">Širina (m)</label><input type="number" id="w-hw" value="8" step="0.5" inputmode="decimal"></div></div>
    <label for="w-d" style="margin-top:8px">Stvarne mjere dvorišta (idu u upit za Gemini, možeš pisati hrvatski)</label><input type="text" id="w-d" placeholder="npr. od kuće do ograde 6 m, travnjak 8 × 12 m">
    <div class="row" style="margin-top:12px"><button class="pri" id="w-go">Napravi projekt</button><button id="w-x">Odustani</button></div></div>`;
+  let wloc=null;Loc.bind('wl',$('#w-p'),()=>wloc,p=>wloc=p);
   let light='polu';v.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{light=b.dataset.l;v.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
   $('#w-x').onclick=()=>route();
-  $('#w-go').onclick=async()=>{CP=newProject($('#w-n').value.trim()||'Moje dvorište');CP.cfg.place=$('#w-p').value.trim();CP.cfg.light=light;CP.cfg.dims=$('#w-d').value.trim();
+  $('#w-go').onclick=async()=>{CP=newProject($('#w-n').value.trim()||'Moje dvorište');CP.cfg.place=$('#w-p').value.trim();CP.cfg.light=light;if(wloc){CP.cfg.lat=wloc.lat;CP.cfg.lon=wloc.lon;}CP.cfg.dims=$('#w-d').value.trim();
     const L=parseFloat(String($('#w-hl').value).replace(',','.'))||10,W=parseFloat(String($('#w-hw').value).replace(',','.'))||8;CP.site.house=[[0,0],[L,0],[L,W],[0,W]];CP.site.door={x:0,y0:W/2-0.55,y1:W/2+0.55};
     CP.items=genProposal();await saveProject(true);NAV.view='proj';NAV.tab='slike';route();toast('Projekt napravljen. Dodaj prvu fotografiju.',3500);};
 }
@@ -108,7 +109,7 @@ function settingsView(v){
   const c=CP.cfg,s=CP.site;
   v.innerHTML=`<div class="grid2"><div class="card"><h2>Projekt</h2>
    <label for="s-name">Naziv</label><input type="text" id="s-name" value="${esc(CP.name)}">
-   <label for="s-place" style="margin-top:8px">Mjesto</label><input type="text" id="s-place" value="${esc(c.place)}" placeholder="npr. Karlovac">
+   <label for="s-place" style="margin-top:8px">Mjesto</label><input type="text" id="s-place" value="${esc(c.place)}" placeholder="npr. Karlovac">${Loc.html('sl')}
    <div class="f" style="margin-top:8px"><div><label for="s-style">Stil vrta</label><select id="s-style">${Object.entries({nizo:'Nizozemski / nordijski prirodni',nord:'Nordijski minimalni',kamen:'Kameni vrt',mod:'Moderni'}).map(([k,n])=>`<option value="${k}"${c.style===k?' selected':''}>${n}</option>`).join('')}</select></div>
    <div><label for="s-light">Svjetlo</label><select id="s-light">${Object.entries({sunce:'Sunce',polu:'Polusjena',sjena:'Sjena'}).map(([k,n])=>`<option value="${k}"${c.light===k?' selected':''}>${n}</option>`).join('')}</select></div></div>
    <details style="margin-top:10px"><summary><b>Napredno: upute za Gemini</b> <span class="muted">(možeš pisati hrvatski)</span></summary>
@@ -123,6 +124,7 @@ function settingsView(v){
    <h3>Datoteka projekta</h3><div class="row"><button class="pri" id="s-exp">Izvezi projekt</button><button class="warn" id="s-del">Obriši projekt</button></div>
    <p class="muted">Izvoz sprema sve (fotke, tlocrt, postavke) u jednu datoteku – za Google Drive ili drugi uređaj (tablet).</p></div></div>`;
   const bind=(id,fn)=>{const e=$('#'+id);e.onchange=e.oninput=()=>{fn(e.value);saveProject();};};
+  Loc.bind('sl',$('#s-place'),()=>c.lat?{lat:c.lat,lon:c.lon}:null,p=>{c.lat=p.lat;c.lon=p.lon;saveProject();});
   bind('s-name',x=>{CP.name=x||'Projekt';$('#title').textContent=CP.name;});bind('s-place',x=>c.place=x);bind('s-style',x=>c.style=x);bind('s-light',x=>c.light=x);
   bind('s-dims',x=>c.dims=x);bind('s-fac',x=>c.facade=x);bind('s-rules',x=>c.rules=x);
   bind('s-hh',x=>s.houseH=parseFloat(x)||2.9);bind('s-nb',x=>s.north=parseFloat(x)||0);
