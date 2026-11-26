@@ -58,12 +58,26 @@ async function homeView(v){
    <div class="row"><button class="pri" id="np">Novi projekt</button><button id="ip">Uvezi projekt iz datoteke</button></div></div>`;
   for(const p of ps){const cov=p.photos&&p.photos[0]?await blobURL(p.photos[0].comp||p.photos[0].ai||p.photos[0].orig):null;
     h+=`<div class="card proj" data-p="${p.id}">${cov?`<img src="${cov}" alt="">`:'<div class="ph"></div>'}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="muted">${p.photos.length} fotografija · ${p.items.length} predmeta na tlocrtu · ${new Date(p.updated).toLocaleDateString('hr-HR')}</div></div><span aria-hidden="true">›</span></div>`;}
-  if(!ps.length) h+=`<p class="muted">Još nema projekata. Napravi novi ili uvezi datoteku projekta (npr. iz Google Drivea).</p>`;
+  if(!ps.length) h+=`<div class="card"><h2>Kako početi</h2><p class="muted" style="margin:0">1. Novi projekt: naziv, svjetlo i veličina kuće.<br>2. Dodaj fotografiju dvorišta i pošalji je u Gemini.<br>3. Vrati Geminijevu sliku, oboji što mora ostati i složi.<br>4. Na tlocrtu pomakni biljke i stepenice, pogledaj 3D i napravi list.</p></div>`;
   h+=`<p class="muted" style="text-align:center;margin-top:18px">Za instalaciju: u Chromeu izbornik ⋮ → „Dodaj na početni zaslon”.</p>`;
   v.innerHTML=h;
-  $('#np').onclick=async()=>{const n=prompt('Naziv projekta:','Moje dvorište');if(n===null)return;CP=newProject(n.trim()||'Novi projekt');await saveProject(true);NAV.view='proj';NAV.tab='postavke';route();};
+  $('#np').onclick=()=>wizard(v);
   $('#ip').onclick=()=>$('#fileProj').click();
   v.querySelectorAll('[data-p]').forEach(e=>e.onclick=async()=>{CP=await DB.get('projects',e.dataset.p);if(!CP)return;fixProject(CP);NAV.view='proj';NAV.tab='slike';route();});
+}
+function wizard(v){
+  v.innerHTML=`<div class="card"><h2>Novi projekt</h2>
+   <label for="w-n">Naziv</label><input type="text" id="w-n" placeholder="npr. Dvorište Karlovac">
+   <label for="w-p" style="margin-top:8px">Mjesto</label><input type="text" id="w-p" placeholder="npr. Karlovac">
+   <h3>Koliko sunca ima dvorište?</h3><div class="row" id="w-l"><button data-l="sunce">Sunce</button><button data-l="polu" aria-pressed="true">Polusjena</button><button data-l="sjena">Sjena</button></div>
+   <h3>Kuća (približno, za tlocrt)</h3><div class="f"><div><label for="w-hl">Dužina (m)</label><input type="number" id="w-hl" value="10" step="0.5" inputmode="decimal"></div><div><label for="w-hw">Širina (m)</label><input type="number" id="w-hw" value="8" step="0.5" inputmode="decimal"></div></div>
+   <label for="w-d" style="margin-top:8px">Stvarne mjere dvorišta (idu u upit za Gemini, možeš pisati hrvatski)</label><input type="text" id="w-d" placeholder="npr. od kuće do ograde 6 m, travnjak 8 × 12 m">
+   <div class="row" style="margin-top:12px"><button class="pri" id="w-go">Napravi projekt</button><button id="w-x">Odustani</button></div></div>`;
+  let light='polu';v.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{light=b.dataset.l;v.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+  $('#w-x').onclick=()=>route();
+  $('#w-go').onclick=async()=>{CP=newProject($('#w-n').value.trim()||'Moje dvorište');CP.cfg.place=$('#w-p').value.trim();CP.cfg.light=light;CP.cfg.dims=$('#w-d').value.trim();
+    const L=parseFloat(String($('#w-hl').value).replace(',','.'))||10,W=parseFloat(String($('#w-hw').value).replace(',','.'))||8;CP.site.house=[[0,0],[L,0],[L,W],[0,W]];CP.site.door={x:0,y0:W/2-0.55,y1:W/2+0.55};
+    CP.items=genProposal();await saveProject(true);NAV.view='proj';NAV.tab='slike';route();toast('Projekt napravljen. Dodaj prvu fotografiju.',3500);};
 }
 function fixProject(p){p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:''},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
 
@@ -97,9 +111,10 @@ function settingsView(v){
    <label for="s-place" style="margin-top:8px">Mjesto</label><input type="text" id="s-place" value="${esc(c.place)}" placeholder="npr. Karlovac">
    <div class="f" style="margin-top:8px"><div><label for="s-style">Stil vrta</label><select id="s-style">${Object.entries({nizo:'Nizozemski / nordijski prirodni',nord:'Nordijski minimalni',kamen:'Kameni vrt',mod:'Moderni'}).map(([k,n])=>`<option value="${k}"${c.style===k?' selected':''}>${n}</option>`).join('')}</select></div>
    <div><label for="s-light">Svjetlo</label><select id="s-light">${Object.entries({sunce:'Sunce',polu:'Polusjena',sjena:'Sjena'}).map(([k,n])=>`<option value="${k}"${c.light===k?' selected':''}>${n}</option>`).join('')}</select></div></div>
-   <label for="s-dims" style="margin-top:8px">Stvarne mjere (idu u upit za AI)</label><textarea id="s-dims" placeholder="npr. dvorište između kuće i zida 4,5–5 m; kod parkinga 2 m">${esc(c.dims)}</textarea>
-   <label for="s-fac" style="margin-top:8px">Pravila za fasadu (idu u upit za AI)</label><textarea id="s-fac" placeholder="npr. sivi nadvoj iznad prozora cijelom dužinom; drvene letvice samo ispod nadvoja">${esc(c.facade)}</textarea>
-   <label for="s-rules" style="margin-top:8px">Što se NE smije mijenjati / ostale napomene</label><textarea id="s-rules" placeholder="npr. kameni zid ostaje točno kakav je">${esc(c.rules)}</textarea>
+   <details style="margin-top:10px"><summary><b>Napredno: upute za Gemini</b> <span class="muted">(možeš pisati hrvatski)</span></summary>
+   <label for="s-dims" style="margin-top:8px">Stvarne mjere</label><textarea id="s-dims" placeholder="npr. dvorište između kuće i zida 4,5–5 m; kod parkinga 2 m">${esc(c.dims)}</textarea>
+   <label for="s-fac" style="margin-top:8px">Pravila za fasadu</label><textarea id="s-fac" placeholder="npr. sivi nadvoj iznad prozora cijelom dužinom; drvene letvice samo ispod nadvoja">${esc(c.facade)}</textarea>
+   <label for="s-rules" style="margin-top:8px">Što se NE smije mijenjati / ostale napomene</label><textarea id="s-rules" placeholder="npr. kameni zid ostaje točno kakav je">${esc(c.rules)}</textarea></details>
   </div><div class="card"><h2>Kuća na tlocrtu</h2>
    <p class="muted">Za novi projekt kuća je pravokutnik. Upiši dužinu i širinu. Točan oblik kuće, zid i stijena dolaze iz datoteke projekta.</p>
    <div class="f"><div><label for="s-hl">Dužina kuće (m)</label><input type="number" id="s-hl" step="0.1" value="${houseBox().w.toFixed(2)}"></div><div><label for="s-hw">Širina kuće (m)</label><input type="number" id="s-hw" step="0.1" value="${houseBox().h.toFixed(2)}"></div>
@@ -133,7 +148,7 @@ async function photosView(v){
   if(!CP.photos.length) h+=`<p class="muted">Još nema fotografija.</p>`;
   CP.photos.forEach((ph,i)=>{h+=`<div class="card" data-ph="${i}"><div class="row" style="justify-content:space-between"><input type="text" value="${esc(ph.label||'')}" placeholder="Naziv (npr. Pogled od terase)" data-lab="${i}" style="flex:1;min-width:160px"><button class="icon warn" data-delph="${i}" aria-label="Obriši fotografiju">✕</button></div>
     <div class="grid2" style="margin-top:10px"><div><div class="pair" id="pair${i}"></div><input type="range" min="0" max="100" value="50" data-cmp="${i}" aria-label="Usporedba prije i poslije" style="margin-top:6px;${ph.ai?'':'display:none'}"></div>
-    <div><div class="row"><button class="pri" data-gem="${i}">Pošalji u Gemini</button><button data-res="${i}">Učitaj rezultat</button><button data-cp="${i}">Kopiraj upit</button></div>
+    <div><p class="muted" style="margin:0 0 6px">${stepTxt(ph)}</p><div class="row"><button class="${!ph.sent&&!ph.ai?'pri':''}" data-gem="${i}">1 · Pošalji u Gemini</button><button class="${(ph.sent||ph.ai)&&!ph.ai?'pri':''}" data-res="${i}">2 · Učitaj rezultat</button><button data-cp="${i}">Kopiraj upit</button></div>
      <details style="margin-top:8px"><summary class="muted">Upit za Gemini (možeš ga urediti)</summary><textarea data-pr="${i}" style="min-height:160px;margin-top:6px">${esc(ph.prompt||buildPrompt(ph))}</textarea><button data-prr="${i}" style="margin-top:6px">Vrati automatski upit</button></details>
      <div id="lock${i}"></div></div></div></div>`;});
   v.innerHTML=h;
@@ -151,12 +166,13 @@ async function photosView(v){
     await saveProject(true);photosView(v);toast('Učitano. Sada oboji što mora ostati s fotke i stisni „Složi”.',4000);};f.click();});
   v.querySelectorAll('[data-cmp]').forEach(e=>e.oninput=()=>{const b=document.querySelector(`#pair${e.dataset.cmp} .before`);if(b)b.style.clipPath=`inset(0 ${100-e.value}% 0 0)`;});
 }
+function stepTxt(ph){if(ph.comp)return '✓ Gotovo – prijedlog je zaključan. Možeš na tlocrt ili na list.';if(ph.ai)return 'Korak 3: prstom oboji kuću, zid i stijenu (što mora ostati s fotografije) pa stisni „Složi”.';if(ph.sent)return 'Korak 2: kad Gemini napravi sliku, spremi je i stisni „Učitaj rezultat”.';return 'Korak 1: pošalji fotografiju u Gemini – upit je već složen i kopiran.';}
 const promptOf=i=>CP.photos[i].prompt||buildPrompt(CP.photos[i]);
 async function renderPair(i){const ph=CP.photos[i],el=$('#pair'+i);if(!el)return;const o=await blobURL(ph.orig),a=await blobURL(ph.comp||ph.ai);
   el.innerHTML=a?`<img src="${a}" alt="Prijedlog"><div class="before" style="clip-path:inset(0 50% 0 0)"><img src="${o}" alt="Sada"></div><span class="lab" style="left:8px">sada</span><span class="lab" style="right:8px">${ph.comp?'prijedlog (zaključano)':'prijedlog'}</span>`:`<img src="${o}" alt="Fotografija">`;}
-async function sendGemini(i){const ph=CP.photos[i];const text=promptOf(i);try{await navigator.clipboard.writeText(text);}catch(e){}
+async function sendGemini(i){const ph=CP.photos[i];ph.sent=true;saveProject();const text=promptOf(i);try{await navigator.clipboard.writeText(text);}catch(e){}
   const b=await getBlob(ph.orig);const file=new File([b],'fotografija.jpg',{type:'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});toast('Upit je i kopiran – ako ga Gemini ne prikaže, zalijepi ga.',5000);return;}catch(e){if(e.name==='AbortError')return;}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});toast('Upit je i kopiran – ako ga Gemini ne prikaže, zalijepi ga.',5000);photosView($('#view'));return;}catch(e){if(e.name==='AbortError')return;}}
   window.open('https://gemini.google.com/app','_blank');toast('Upit kopiran. U Geminiju priloži fotografiju i zalijepi upit.',6000);}
 
 /* ---------- zaključavanje i slaganje ---------- */
@@ -166,7 +182,7 @@ const Lock={st:{},
      <div class="row" style="margin-top:8px"><button data-br="16">Tanki</button><button data-br="40" aria-pressed="true">Srednji</button><button data-br="80">Široki</button><button id="lke${i}">Gumica</button><button id="lkc${i}">Očisti</button></div>
      <div class="row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="lkk${i}"> Provjera poravnanja</label><button id="lka${i}">Poravnaj automatski</button></div>
      <div class="f" style="margin-top:6px"><div><label>Lijevo–desno</label><input type="range" min="-60" max="60" id="lkx${i}"></div><div><label>Gore–dolje</label><input type="range" min="-60" max="60" id="lky${i}"></div><div><label>Veličina</label><input type="range" min="-60" max="60" id="lks${i}"></div></div>
-     <div class="row" style="margin-top:10px"><button class="pri" id="lkg${i}">Složi</button>${ph.comp?`<button id="lkd${i}">Spremi sliku</button>`:''}</div>`;
+     <div class="row" style="margin-top:10px"><button class="pri" id="lkg${i}">3 · Složi</button>${ph.comp?`<button id="lkd${i}">Spremi sliku</button>`:''}</div>`;
     const o=await loadImg(await blobURL(ph.orig)),a=await loadImg(await blobURL(ph.ai));const cv=$('#lk'+i),W=o.width,H=o.height;cv.width=W;cv.height=H;
     const m=document.createElement('canvas');m.width=W;m.height=H;if(ph.mask){try{m.getContext('2d').drawImage(await loadImg(await blobURL(ph.mask)),0,0,W,H);}catch(e){}}
     const S=this.st[i]={o,a,cv,m,br:40,er:false,last:null,draw:false};
