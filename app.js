@@ -225,6 +225,10 @@ function settingsView(v){
    <div class="f"><div><label for="s-hl">Dužina kuće (m)</label><input type="number" id="s-hl" step="0.1" value="${houseBox().w.toFixed(2)}"></div><div><label for="s-hw">Širina kuće (m)</label><input type="number" id="s-hw" step="0.1" value="${houseBox().h.toFixed(2)}"></div>
    <div><label for="s-hh">Visina kuće (m)</label><input type="number" id="s-hh" step="0.1" value="${s.houseH}"></div><div><label for="s-nb">Sjever (° od gore, približno)</label><input type="number" id="s-nb" step="1" value="${s.north||0}"></div></div>
    <div class="row" style="margin-top:8px"><button id="s-rect">Postavi pravokutnu kuću</button></div>
+   <h3>Realistična slika</h3><p class="muted" style="margin:0 0 6px">Za testere s pristupnim kodom. Kod ostaje samo na ovom uređaju.</p>
+   <div class="f"><div><label for="ai-url">Adresa servera</label><input type="text" id="ai-url" value="${esc(AIcfg().url||'')}" placeholder="https://…workers.dev"></div><div><label for="ai-code">Pristupni kod</label><input type="password" id="ai-code" value="${esc(AIcfg().code||'')}" autocomplete="off"></div>
+   <div><label for="ai-m">Kvaliteta</label><select id="ai-m"><option value="flash"${AIcfg().m!=='pro'?' selected':''}>Brza (oko 6 centi)</option><option value="pro"${AIcfg().m==='pro'?' selected':''}>Najbolja (oko 12 centi)</option></select></div></div>
+   <div class="row" style="margin-top:6px"><button id="ai-save">Spremi</button><button id="ai-test">Provjeri vezu</button><span class="muted" id="ai-st"></span></div>
    <h3>Način rada</h3><div class="row"><button id="s-simple">Prebaci na jednostavni način</button></div>
    <h3>Datoteka projekta</h3><div class="row"><button class="pri" id="s-exp">Izvezi projekt</button><button class="warn" id="s-del">Obriši projekt</button></div>
    <p class="muted">Izvoz sprema sve (fotke, tlocrt, postavke) u jednu datoteku – za Google Drive ili drugi uređaj (tablet).</p></div></div>`;
@@ -234,6 +238,7 @@ function settingsView(v){
   bind('s-dims',x=>c.dims=x);bind('s-fac',x=>c.facade=x);bind('s-rules',x=>c.rules=x);
   bind('s-hh',x=>s.houseH=parseFloat(x)||2.9);bind('s-nb',x=>s.north=parseFloat(x)||0);
   $('#s-rect').onclick=()=>{const L=parseFloat($('#s-hl').value),W=parseFloat($('#s-hw').value);if(!(L>2&&W>2))return toast('Upiši dužinu i širinu');s.house=[[0,0],[L,0],[L,W],[0,W]];s.door={x:0,y0:W/2-0.55,y1:W/2+0.55};s.facade=null;saveProject();toast('Kuća postavljena');};
+  bindAI();
   $('#s-simple').onclick=()=>{CP.mode='simple';saveProject(true);NAV.tab='slike';route();};
   $('#s-exp').onclick=()=>exportProject().catch(e=>toast('Izvoz nije uspio: '+e.message));
   $('#s-del').onclick=async()=>{if(!confirm('Obrisati projekt „'+CP.name+'” s ovog uređaja? Ovo se ne može poništiti.'))return;for(const ph of CP.photos)for(const k of ['orig','ai','comp','mask'])if(ph[k])await DB.del('blobs',ph[k]);await DB.del('projects',CP.id);CP=null;NAV.view='home';route();};
@@ -321,6 +326,31 @@ async function simplePhotos(v){const c=CP.cfg;
     await saveProject(true);simplePhotos(v);toast('Gotovo. Pogledaj Trošak i Podijeli.',4000);};f.click();});
   v.querySelectorAll('[data-cmp]').forEach(e=>e.oninput=()=>{const b=document.querySelector(`#pair${e.dataset.cmp} .before`);if(b)b.style.clipPath=`inset(0 ${100-e.value}% 0 0)`;});
 }
+const AI_URL='';
+function AIcfg(){try{const c=JSON.parse(localStorage.getItem('msd_ai')||'{}');if(!c.url&&AI_URL)c.url=AI_URL;return c;}catch(e){return {url:AI_URL};}}
+function AIon(){const c=AIcfg();return !!(c.url&&c.code);}
+function bindAI(){const sv=$('#ai-save');if(!sv)return;
+  sv.onclick=()=>{try{localStorage.setItem('msd_ai',JSON.stringify({url:$('#ai-url').value.trim(),code:$('#ai-code').value.trim(),m:$('#ai-m').value}));}catch(e){}toast('Spremljeno na ovom uređaju.');};
+  $('#ai-test').onclick=async()=>{const c={url:$('#ai-url').value.trim(),code:$('#ai-code').value.trim()};const st=$('#ai-st');st.textContent='Provjeravam…';
+    try{const r=await fetch(c.url.replace(/\/$/,'')+'/status',{headers:{'X-Access-Code':c.code}});const j=await r.json().catch(()=>({}));st.textContent=r.ok?`✓ Radi. Danas ${j.used} od ${j.max} slika.`:r.status===401?'Pristupni kod nije dobar.':'Server se javio s greškom '+r.status+'.';}catch(e){st.textContent='Server nije dostupan.';}};}
+function showRender(st){let o=$('#rov');if(!o){o=document.createElement('div');o.id='rov';o.className='ov';document.body.appendChild(o);}
+  if(st.wait){o.innerHTML=`<div class="ovb"><p style="margin:0 0 6px"><b>Radim realističnu sliku…</b></p><p class="muted" style="margin:0">Obično 10 do 30 sekundi. Ne zatvaraj aplikaciju.</p></div>`;return;}
+  if(st.err){o.innerHTML=`<div class="ovb"><p style="margin:0 0 10px">${esc(st.err)}</p><button class="pri" id="rovx">Zatvori</button></div>`;$('#rovx').onclick=()=>o.remove();return;}
+  const u=URL.createObjectURL(st.blob);o.innerHTML=`<div class="ovb wide"><img src="${u}" alt="Realistična slika" style="width:100%;border-radius:10px"><div class="row" style="margin-top:8px"><button class="pri" id="rovs">Spremi / podijeli</button><button id="rovx">Zatvori</button></div></div>`;
+  $('#rovs').onclick=()=>shareOrSave(st.blob,(CP.name+'_realisticno').replace(/\s+/g,'_')+'.jpg',st.blob.type||'image/jpeg');$('#rovx').onclick=()=>{URL.revokeObjectURL(u);o.remove();};}
+async function aiRender(canvas){const c=AIcfg();if(!c.url||!c.code)return toast('Realistična slika još nije uključena.');
+  const W=Math.min(1536,canvas.width),H=Math.round(canvas.height*W/canvas.width),t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').drawImage(canvas,0,0,W,H);
+  const ar=W/H,opts=[['1:1',1],['4:3',4/3],['3:4',3/4],['16:9',16/9],['9:16',9/16]].sort((a,b)=>Math.abs(Math.log(a[1]/ar))-Math.abs(Math.log(b[1]/ar)))[0][0];
+  const body={contents:[{parts:[{text:buildPrompt({kind:'3d'})},{inline_data:{mime_type:'image/jpeg',data:t.toDataURL('image/jpeg',0.9).split(',')[1]}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:opts}}};
+  showRender({wait:1});
+  try{const r=await fetch(c.url.replace(/\/$/,'')+'/render?m='+(c.m==='pro'?'pro':'flash'),{method:'POST',headers:{'Content-Type':'application/json','X-Access-Code':c.code},body:JSON.stringify(body)});
+    if(r.status===401)return showRender({err:'Pristupni kod nije dobar. Provjeri ga u Projekt → Realistična slika.'});
+    if(r.status===429)return showRender({err:'Današnji broj slika je potrošen. Sutra opet.'});
+    const j=await r.json().catch(()=>null);const parts=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[];const im=parts.find(p=>p.inlineData||p.inline_data);
+    if(!r.ok||!im)return showRender({err:'Slika nije napravljena'+(r.ok?' (model nije vratio sliku). Pokušaj s drugim pogledom.':' (greška '+r.status+').')});
+    const d=im.inlineData||im.inline_data,bin=atob(d.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const blob=new Blob([u8],{type:d.mimeType||d.mime_type||'image/png'});if(CP.lastRender)await DB.del('blobs',CP.lastRender).catch(()=>{});CP.lastRender=await putBlob(blob);saveProject();showRender({blob});
+  }catch(e){showRender({err:'Server nije dostupan. Provjeri internet.'});}}
 function stepTxt(ph){if(ph.kind==='3d'&&!ph.ai)return 'Slika iz 3D makete. „Pošalji u Gemini” pretvara je u realističan prikaz istog rasporeda.';if(ph.kind==='plan'&&!ph.ai)return 'Slika tlocrta. Možeš je podijeliti ili poslati u Gemini za uredan crtež.';if(ph.comp)return '✓ Gotovo – prijedlog je zaključan. Možeš na tlocrt ili na list.';if(ph.ai)return 'Korak 3: prstom oboji kuću, zid i stijenu (što mora ostati s fotografije) pa stisni „Složi”.';if(ph.sent)return 'Korak 2: kad Gemini napravi sliku, spremi je i stisni „Učitaj rezultat”.';return 'Korak 1: pošalji fotografiju u Gemini – upit je već složen i kopiran.';}
 const promptOf=i=>CP.photos[i].prompt||buildPrompt(CP.photos[i]);
 async function renderPair(i){const ph=CP.photos[i],el=$('#pair'+i);if(!el)return;const o=await blobURL(ph.orig),a=await blobURL(ph.comp||ph.ai);

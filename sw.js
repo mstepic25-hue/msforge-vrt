@@ -1,5 +1,5 @@
 /* MS Forge Vrt – rad bez interneta */
-const C='msvrt-v1.6.0';
+const C='msvrt-v1.7.0';
 const FILES=['./','index.html','app.js','plan.js','view3d.js','sheet.js','data.js','loc.js','lib/leaflet.js','lib/leaflet.css','lib/images/marker-icon.png','lib/images/marker-icon-2x.png','lib/images/marker-shadow.png','three.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
