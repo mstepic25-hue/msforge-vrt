@@ -29,6 +29,11 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute
 .muted{color:var(--muted);font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:1200px){.wrap{max-width:1560px}}
+.phgrid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.phgrid{grid-template-columns:3fr 2fr;align-items:start}}
+.phgrid .lockw{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+.phgrid .lockw>summary{cursor:pointer;font-weight:600;color:var(--moss);padding:6px 0}
 @media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label{font-size:13px;color:var(--muted);display:block;margin-bottom:2px}
@@ -47,6 +52,7 @@ nav.tabs svg{width:22px;height:22px}
 .pair .before img{width:100%;height:100%;object-fit:cover}
 .pair .lab{position:absolute;top:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
 canvas.mask{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;background:#ddd}
+.lockw canvas.mask{width:auto;max-width:100%;max-height:72vh;margin:0 auto}
 .stage{position:relative;height:min(62dvh,640px);background:#E9EAE4;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .stage svg,.stage canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .stage .hint{position:absolute;left:10px;top:8px;right:60px;font-size:12px;color:var(--muted);pointer-events:none}

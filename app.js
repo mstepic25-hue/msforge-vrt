@@ -270,13 +270,15 @@ async function photosView(v){
    <p class="muted" style="margin:8px 0 0">1) Dodaj fotografiju. 2) „Pošalji u Gemini” – upit je već složen. 3) Spremi Geminijevu sliku i „Učitaj rezultat”. 4) Prstom oboji što mora ostati točno s fotke (kuća, zid, stijena) i „Složi”.</p></div>`;
   if(!CP.photos.length) h+=`<p class="muted">Još nema fotografija.</p>`;
   CP.photos.forEach((ph,i)=>{h+=`<div class="card" data-ph="${i}"><div class="row" style="justify-content:space-between"><input type="text" value="${esc(ph.label||'')}" placeholder="Naziv (npr. Pogled od terase)" data-lab="${i}" style="flex:1;min-width:160px"><button class="icon warn" data-delph="${i}" aria-label="Obriši fotografiju">✕</button></div>
-    <div class="grid2" style="margin-top:10px"><div><div class="pair" id="pair${i}"></div><input type="range" min="0" max="100" value="50" data-cmp="${i}" aria-label="Usporedba prije i poslije" style="margin-top:6px;${ph.ai?'':'display:none'}"></div>
+    <div class="phgrid" style="margin-top:10px"><div><div class="pair" id="pair${i}"></div><input type="range" min="0" max="100" value="50" data-cmp="${i}" aria-label="Usporedba prije i poslije" style="margin-top:6px;${ph.ai?'':'display:none'}"></div>
     <div><p class="muted" style="margin:0 0 6px">${stepTxt(ph)}</p><div class="row"><button class="${!ph.sent&&!ph.ai?'pri':''}" data-gem="${i}">1 · Pošalji u Gemini</button><button class="${(ph.sent||ph.ai)&&!ph.ai?'pri':''}" data-res="${i}">2 · Učitaj rezultat</button><button data-cp="${i}">Kopiraj upit</button></div>
-     <details style="margin-top:8px"><summary class="muted">Upit za Gemini (možeš ga urediti)</summary><textarea data-pr="${i}" style="min-height:160px;margin-top:6px">${esc(ph.prompt||buildPrompt(ph))}</textarea><button data-prr="${i}" style="margin-top:6px">Vrati automatski upit</button></details>
-     <div id="lock${i}"></div></div></div></div>`;});
+     <details style="margin-top:8px"><summary class="muted">Upit za Gemini (možeš ga urediti)</summary><textarea data-pr="${i}" style="min-height:160px;margin-top:6px">${esc(ph.prompt||buildPrompt(ph))}</textarea><button data-prr="${i}" style="margin-top:6px">Vrati automatski upit</button></details></div>
+     ${ph.ai?`<details class="lockw" data-lk="${i}"${ph.comp?'':' open'}><summary>Zaključaj dijelove s fotografije (kuća, zid, stijena)${ph.comp?' – složeno ✓':''}</summary><div id="lock${i}"></div></details>`:''}</div></div>`;});
   v.innerHTML=h;
   $('#addph').onclick=()=>{const f=$('#fileImg');f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;toast('Spremam fotografiju…');const b=await shrink(file,2400);CP.photos.push({id:uid(),label:'',orig:await putBlob(b),ai:null,comp:null,mask:null,al:{dx:0,dy:0,sc:0}});await saveProject(true);photosView(v);};f.click();};
-  CP.photos.forEach((ph,i)=>{renderPair(i);if(ph.ai)Lock.mount(i);});
+  CP.photos.forEach((ph,i)=>{renderPair(i);if(ph.ai&&!ph.comp)Lock.mount(i);});
+  v.querySelectorAll('details[data-lk]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.m){d.dataset.m=1;Lock.mount(+d.dataset.lk);}}));
+  v.querySelectorAll('details[data-lk][open]').forEach(d=>d.dataset.m=1);
   v.querySelectorAll('[data-lab]').forEach(e=>e.oninput=()=>{CP.photos[+e.dataset.lab].label=e.value;saveProject();});
   v.querySelectorAll('[data-delph]').forEach(e=>e.onclick=async()=>{const i=+e.dataset.delph;if(!confirm('Obrisati ovu fotografiju i njen prijedlog?'))return;const ph=CP.photos[i];for(const k of ['orig','ai','comp','mask'])if(ph[k])await DB.del('blobs',ph[k]);CP.photos.splice(i,1);await saveProject(true);photosView(v);});
   v.querySelectorAll('[data-pr]').forEach(e=>e.oninput=()=>{CP.photos[+e.dataset.pr].prompt=e.value;saveProject();});
@@ -323,7 +325,7 @@ async function sendGemini(i){const ph=CP.photos[i];ph.sent=true;saveProject();co
 /* ---------- zaključavanje i slaganje ---------- */
 const Lock={st:{},
   async mount(i){const ph=CP.photos[i],box=$('#lock'+i);if(!box)return;
-    box.innerHTML=`<h3>Zaključaj dijelove s fotografije</h3><canvas class="mask" id="lk${i}" aria-label="Oboji dijelove koji ostaju"></canvas>
+    box.innerHTML=`<canvas class="mask" id="lk${i}" aria-label="Oboji dijelove koji ostaju"></canvas>
      <div class="row" style="margin-top:8px"><button data-br="16">Tanki</button><button data-br="40" aria-pressed="true">Srednji</button><button data-br="80">Široki</button><button id="lke${i}">Gumica</button><button id="lkc${i}">Očisti</button></div>
      <div class="row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="lkk${i}"> Provjera poravnanja</label><button id="lka${i}">Poravnaj automatski</button></div>
      <div class="f" style="margin-top:6px"><div><label>Lijevo–desno</label><input type="range" min="-60" max="60" id="lkx${i}"></div><div><label>Gore–dolje</label><input type="range" min="-60" max="60" id="lky${i}"></div><div><label>Veličina</label><input type="range" min="-60" max="60" id="lks${i}"></div></div>
