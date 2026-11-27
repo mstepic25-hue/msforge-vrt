@@ -17,6 +17,8 @@ function genProposal(){const b=houseBox(),it=[];let id=CP.nid||100;const add=o=>
   add({t:'shrub',sp:'Božikovina',x:b.x-1.5,y:b.y-1,rot:0});add({t:'shrub',sp:'Lijeska',x:b.x+b.w+1.5,y:b.y-1,rot:0});
   for(let x=b.x;x<=b.x+b.w;x+=b.w/3)add({t:'lowlight',x,y:y0+0.9,rot:0});CP.nid=id;return it;}
 
+function scaleItem(o,k){const c=(v,a,b)=>+Math.min(b,Math.max(a,v)).toFixed(2);
+  if(o.t==='stairs')o.W=c(o.W*k,0.6,4);else if(o.t==='path'){o.W=c(o.W*k,0.4,3);o.L=c(o.L*k,0.5,30);}else if(o.t==='block'||o.t==='bed'){o.w=c(o.w*k,0.3,10);o.h=c(o.h*k,0.3,6);}else o.sc=c((o.sc||1)*k,0.3,3);}
 const Plan={vb:{x:-8,y:-12,w:30,h:24},sel:null,snap:true,hist:[],
 view(v){
   v.innerHTML=`<div class="planlay"><div><div class="stage" id="stage"><svg id="psvg" aria-label="Tlocrt"></svg><div class="hint" id="phint">Povuci predmet · prazno = pomicanje · dva prsta = zoom · mreža 1 m</div>
@@ -45,6 +47,7 @@ drawBase(g){const s=CP.site,el=this.el.bind(this),txt=this.txt.bind(this);const 
   if(s.wall){const w=s.wall;el('rect',Object.assign({x:w.x0,y:-w.yIn,width:w.x1-w.x0,height:w.t,fill:'#a8916f',stroke:'#6d5a42','stroke-width':1},ns),g);txt(g,(w.x0+w.x1)/2,-w.yIn+w.t/2+0.18,'KAMENI ZID (postoji)',0.48,'middle','#fff',600);}
   if(s.side){const r=s.side;el('rect',{x:r.x0,y:-r.y1,width:r.x1-r.x0,height:r.y1-r.y0,fill:'#a8916f',opacity:0.65},g);}
   el('polygon',Object.assign({points:this.P(s.house),fill:'#3a3d3a',stroke:'#c4a074','stroke-width':3},ns),g);
+  (s.skylights||[]).forEach(k=>el('rect',Object.assign({x:k.x-k.w/2,y:-(k.y+k.h/2),width:k.w,height:k.h,fill:'#9cc1d4',stroke:'#e8eef0','stroke-width':1.5},ns),g));
   const hb=houseBox();txt(g,hb.x+hb.w*0.4,-(hb.y+hb.h*0.5),'KUĆA',0.8,'middle','#fff',650);if(s.houseLabel)txt(g,hb.x+hb.w*0.4,-(hb.y+hb.h*0.5)+0.8,s.houseLabel,0.4,'middle','#ddd');
   if(s.door){const d=s.door;el('rect',{x:d.x-0.12,y:-d.y1,width:0.24,height:d.y1-d.y0,fill:'#111'},g);txt(g,d.x+0.3,-(d.y0+d.y1)/2+0.15,'ULAZ',0.42,'start','#fff',600);}
   const b=this.bounds(),a=(s.north||0)*Math.PI/180,nx=Math.sin(a),ny=Math.cos(a),cx=b.x1-1,cy=b.y1-1.2;
@@ -58,8 +61,8 @@ drawItem(o,g){const sel=this.sel===o.id,el=this.el.bind(this),txt=this.txt.bind(
     el('line',{x1:0.15,y1:0,x2:c.L-0.1,y2:0,stroke:'#222','stroke-width':1.6,'vector-effect':'non-scaling-stroke','marker-end':'url(#arr)'},grp);txt(grp,c.L/2,-o.W/2-0.18,`${c.n} × ${Math.round(c.R*100)} cm`,0.36,'middle','#222',600);}
   else if(o.t==='path'){el('rect',Object.assign({x:0,y:-o.W/2,width:o.L,height:o.W,fill:'transparent'},hl),grp);const n=Math.max(1,Math.round(o.L/0.75)),s=o.L/n;for(let i=0;i<n;i++)el('rect',Object.assign({x:i*s+0.05,y:-o.W/2+0.08,width:s-0.1,height:o.W-0.16,rx:0.08,fill:'#8c8172',stroke:'#5b5247','stroke-width':0.7},ns),grp);}
   else if(o.t==='block')el('rect',Object.assign({x:-o.w/2,y:-o.h/2,width:o.w,height:o.h,rx:0.12,fill:'#c9bfa6',stroke:'#6d5a42','stroke-width':1},ns,hl),grp);
-  else if(o.t==='tree'){const r=SP.tree[o.sp]||2;el('circle',Object.assign({r,fill:o.sp==='Tisa'?'#3f6b45':'#6f9a5b','fill-opacity':0.55,stroke:'#3f6b45','stroke-width':1},ns,hl),grp);el('circle',{r:0.15,fill:'#5b4a35'},grp);txt(grp,0,r*0.2+0.6,o.sp,0.42,'middle','#1e2a1f',600);}
-  else if(o.t==='shrub'){const r=SP.shrub[o.sp]||0.7;el('circle',Object.assign({r,fill:'#4f7f4a','fill-opacity':0.85,stroke:'#2f5534','stroke-width':1},ns,hl),grp);txt(grp,0,r+0.45,o.sp,0.36,'middle','#1e2a1f',600);}
+  else if(o.t==='tree'){const r=(SP.tree[o.sp]||2)*(o.sc||1);el('circle',Object.assign({r,fill:o.sp==='Tisa'?'#3f6b45':'#6f9a5b','fill-opacity':0.55,stroke:'#3f6b45','stroke-width':1},ns,hl),grp);el('circle',{r:0.15,fill:'#5b4a35'},grp);txt(grp,0,r*0.2+0.6,o.sp,0.42,'middle','#1e2a1f',600);}
+  else if(o.t==='shrub'){const r=(SP.shrub[o.sp]||0.7)*(o.sc||1);el('circle',Object.assign({r,fill:'#4f7f4a','fill-opacity':0.85,stroke:'#2f5534','stroke-width':1},ns,hl),grp);txt(grp,0,r+0.45,o.sp,0.36,'middle','#1e2a1f',600);}
   else if(o.t==='bed'){el('rect',Object.assign({x:-o.w/2,y:-o.h/2,width:o.w,height:o.h,rx:Math.min(o.h,o.w)/2,fill:SP.bed[o.sp]||'#6f9a5b','fill-opacity':0.85},hl),grp);txt(grp,0,0.13,o.sp,0.34,'middle','#fff',600);}
   else{el('circle',Object.assign({r:0.6,fill:'transparent'},hl),grp);el('circle',Object.assign({r:0.2,fill:'#e8a317',stroke:'#7a5208','stroke-width':1},ns),grp);if(o.t==='light')el('path',{d:'M0.2,-0.15 L1.1,-0.6 L1.1,0.6 L0.2,0.15 Z',fill:'#f3c45a','fill-opacity':0.35},grp);}
 },
@@ -115,12 +118,13 @@ panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.
   else if(o.t==='bed')f=`<div class="f">${this.selF('k-sp','Biljke',Object.keys(SP.bed).map(k=>[k,k]),o.sp)}${this.num('k-w','Dužina (m)',o.w,0.1,0.4,10)}${this.num('k-h','Širina (m)',o.h,0.1,0.3,5)}</div>`;
   if(qb)qb.innerHTML=`<div class="qbar"><span class="qn">${NAME[o.t]} <b id="rotv">${Math.round(o.rot||0)}°</b></span><button id="rl" aria-label="Zakreni ulijevo 15°">↺</button><input type="range" id="k-rot" aria-label="Zakret" min="-180" max="180" step="1" value="${Math.round(o.rot||0)}"><button id="rr" aria-label="Zakreni udesno 15°">↻</button><button class="pri" id="done">Gotovo</button></div>`;
   p.innerHTML=`<h2>${NAME[o.t]}</h2>${f}
-   <div class="row" style="margin-top:8px"><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button></div>`;
+   <div class="row" style="margin-top:8px"><button id="smin">− Manje</button><button id="smax">+ Veće</button><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button></div>`;
   const bind=(id,key,isNum)=>{const e=$('#'+id);if(!e)return;e.onfocus=()=>this.push();e.oninput=e.onchange=()=>{const v=isNum?parseFloat(String(e.value).replace(',','.')):e.value;if(isNum&&!isFinite(v))return;o[key]=v;saveProject();this.drawSvg();if(window.V3&&V3.active())V3.rebuild();const sc=$('#scalc');if(sc&&o.t==='stairs')sc.innerHTML=this.calcHtml(o);};};
   bind('k-kind','kind');bind('k-H','H',1);bind('k-W','W',1);bind('k-L','L',1);bind('k-w','w',1);bind('k-h','h',1);bind('k-sp','sp');
   const r3=()=>{if(window.V3&&V3.active())V3.rebuild();};const r=$('#k-rot');r.onpointerdown=()=>this.push();r.oninput=()=>{o.rot=+r.value;$('#rotv').textContent=o.rot+'°';saveProject();this.drawSvg();r3();};
   const nr=a=>((a+540)%360)-180;
   const st=d=>{this.push();o.rot=nr((o.rot||0)+d);saveProject();this.drawSvg();r3();r.value=Math.round(o.rot);$('#rotv').textContent=Math.round(o.rot)+'°';};$('#rl').onclick=()=>st(15);$('#rr').onclick=()=>st(-15);
+  const sz=k=>{this.push();scaleItem(o,k);saveProject();this.render();r3();};$('#smin').onclick=()=>sz(1/1.15);$('#smax').onclick=()=>sz(1.15);
   $('#dup').onclick=()=>{this.push();const c=JSON.parse(JSON.stringify(o));c.id=++CP.nid;c.x+=0.8;c.y-=0.8;CP.items.push(c);this.sel=c.id;saveProject();this.render();};
   $('#del').onclick=()=>{this.push();CP.items=CP.items.filter(x=>x!==o);this.sel=null;saveProject();this.render();};
   $('#done').onclick=()=>{this.sel=null;this.render();};

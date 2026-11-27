@@ -183,7 +183,9 @@ function wizard(v){
 function fixPrilisce(s){if(!s||s.fill1||!/157,90/.test(s.houseLabel||''))return;
   s.low=(s.low||[]).map(r=>r[0]===-3.2&&r[1]===2.6&&r[2]===0&&r[3]===6.2?[-3.2,2.6,-2,6.2]:r);(s.yard3d=s.yard3d||[]).push([-2,2.6,0,6.2]);(s.yard=s.yard||[]).push([-2,4.3,0,6.2]);
   if(s.side3d)s.side3d.y1=6.2;if(s.side)s.side.y1=6.2;s.fill1=1;}
-function fixProject(p){p.mode=p.mode||'pro';fixPrilisce(p.site);p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
+function fixPrilisce2(s){if(!s||s.fill2||!/157,90/.test(s.houseLabel||''))return;
+  s.berm={pts:[[-0.3,5.55],[6.42,7.75],[16.74,7.75],[19,10.6],[-1.2,10.6]],h:3.52};s.skylights=[{x:8.65,y:5.9,w:1,h:1,top:3.6}];s.fill2=1;}
+function fixProject(p){p.mode=p.mode||'pro';fixPrilisce(p.site);fixPrilisce2(p.site);p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
 
 /* ---------- uvoz / izvoz ---------- */
 $('#fileProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;

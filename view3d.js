@@ -46,6 +46,8 @@ function build(){
   const H=s.houseH||2.9,band=s.band||Math.min(H-0.45,2.45),Hs=s.house;
   sc.add(prism(Hs,0,H,mat(0x7d807d)));sc.add(prism(offsetPoly(Hs,0.35),H,H+0.55,mat(0x55585a)));sc.add(prism(Hs,H+0.55,H+0.62,mat(s.greenRoof?0x6f8f4f:0x4b4e50)));
   if(s.terrace)sc.add(prism(s.terrace,0,0.12,mat(0xc9c6bd)));
+  if(s.berm)sc.add(prism(s.berm.pts,Math.min(L.R,0),s.berm.h!=null?s.berm.h:H+0.6,mG));
+  (s.skylights||[]).forEach(k=>{const top=k.top||H+0.95;sc.add(box(k.x-k.w/2,k.x+k.w/2,k.y-k.h/2,k.y+k.h/2,H,top,mat(0x6f7273)));sc.add(box(k.x-k.w/2+0.1,k.x+k.w/2-0.1,k.y-k.h/2+0.1,k.y+k.h/2-0.1,top,top+0.04,mat(0x2a3a44,{roughness:0.1,metalness:0.5})));});
   const mW=mat(0xb98a52,{roughness:0.8}),mGl=mat(0x1d2426,{roughness:0.08,metalness:0.6}),mD=mat(0x1a1c1d,{roughness:0.5});
   const along=(ei,a,bb,h0,h1,m)=>{const p=Hs[ei],q=Hs[(ei+1)%Hs.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);const ux=(q[0]-p[0])/l,uy=(q[1]-p[1])/l,nx=uy,ny=-ux;const w=bb-a;if(w<=0.02)return;
     const me=new T.Mesh(new T.BoxGeometry(w,h1-h0,0.06),m);const mx=p[0]+ux*(a+bb)/2+nx*0.04,my=p[1]+uy*(a+bb)/2+ny*0.04;me.position.copy(V(mx,(h0+h1)/2,my));me.rotation.y=Math.atan2(uy,ux);sc.add(me);};
@@ -54,7 +56,7 @@ function build(){
   (s.glass||[]).forEach(ei=>{const p=Hs[ei],q=Hs[(ei+1)%Hs.length];along(ei,0.15,Math.hypot(q[0]-p[0],q[1]-p[1])-0.15,0.05,band,mGl);});
   if(s.door)sc.add(box(s.door.x-0.06,s.door.x,s.door.y0,s.door.y1,0,2.2,mD));
   // predmeti
-  CP.items.forEach(o=>{const base=itemBase(o,L);const g=new T.Group();g.userData.itemId=o.id;g.position.copy(V(o.x,base,o.y));g.rotation.y=(o.rot||0)*Math.PI/180;const ri=rnd(o.id*97+3);
+  CP.items.forEach(o=>{const base=itemBase(o,L);const g=new T.Group();g.userData.itemId=o.id;g.position.copy(V(o.x,base,o.y));g.rotation.y=(o.rot||0)*Math.PI/180;if(o.sc&&o.t!=='stairs'&&o.t!=='path'&&o.t!=='block'&&o.t!=='bed')g.scale.setScalar(o.sc);const ri=rnd(o.id*97+3);
     if(o.t==='stairs'){const c=stairCalc(o),k=STAIR_KIND[o.kind]||STAIR_KIND.blokovi;for(let i=0;i<c.n;i++){const hh=(i+1)*c.R;const m=mat(k.col,{flatShading:true});m.color.offsetHSL(0,0,(ri()-0.5)*0.08);
         const st=new T.Mesh(new T.BoxGeometry(c.T+0.08,hh,o.W+(o.kind==='blokovi'?ri()*0.25:0)),m);st.position.set(i*c.T+c.T/2,hh/2,(ri()-0.5)*0.08);if(o.kind==='blokovi')st.rotation.y=(ri()-0.5)*0.06;st.castShadow=st.receiveShadow=true;g.add(st);
         if(o.kind==='blokovi'&&ri()>0.4){const mo=new T.Mesh(new T.SphereGeometry(0.12,6,4),mat(0x4f7a3a));mo.scale.set(1.6,0.35,1);mo.position.set(i*c.T+0.05,hh,(ri()-0.5)*o.W);g.add(mo);}}}
@@ -109,7 +111,7 @@ function close(){if(!R3)return;const {stage}=R3;R3.on=false;R3.renderer.dispose(
   const hint=stage.querySelector('.hint');if(hint)hint.textContent='Povuci predmet · prazno = pomicanje · dva prsta = zoom · mreža 1 m';Plan.render();}
 function panel3d(){const p=R3.panel,s=CP.site,L=levels();
   p.innerHTML=`<h2>3D maketa</h2><div class="btns">${Object.keys(presets()).map(n=>`<button data-v="${esc(n)}"${CP.lv.view===n?' aria-pressed="true"':''}>${esc(n)}</button>`).join('')}</div>
-   <div class="row" style="margin-top:8px"><button id="mv" aria-pressed="${!!R3.move}">Pomiči predmete</button>${(()=>{const o=R3.move&&R3.sel!=null?CP.items.find(i=>i.id===R3.sel):null;return o?`<span class="muted">${esc(NAME[o.t]||'')}</span><button id="r3l" aria-label="Zakreni ulijevo 15°">↺ 15°</button><button id="r3r" aria-label="Zakreni udesno 15°">↻ 15°</button>`:'';})()}</div>
+   <div class="row" style="margin-top:8px"><button id="mv" aria-pressed="${!!R3.move}">Pomiči predmete</button>${(()=>{const o=R3.move&&R3.sel!=null?CP.items.find(i=>i.id===R3.sel):null;return o?`<span class="muted">${esc(NAME[o.t]||'')}</span><button id="r3l" aria-label="Zakreni ulijevo 15°">↺ 15°</button><button id="r3r" aria-label="Zakreni udesno 15°">↻ 15°</button><button id="s3m">− Manje</button><button id="s3p">+ Veće</button>`:'';})()}</div>
    ${R3.move?'<p class="muted" style="margin:6px 0 0">Povuci predmet prstom po terenu. Dva prsta = zoom. Isključi za okretanje pogleda.</p>':''}
    <div class="row" style="margin-top:8px"><button id="nt" aria-pressed="${!!CP.lv.night}">Noć</button><button class="pri" id="sv">Spremi pogled</button><button id="bk">Natrag na tlocrt</button></div>
    ${s.wall?`<div class="f" style="margin-top:8px"><div><label for="k-wh">Visina kamenog zida (m)</label><input type="number" id="k-wh" step="0.1" value="${CP.lv.wallH}"></div><div><label>Parking niže od ulaza</label><div style="padding:9px 0"><b>${fmt(-L.P,2)} m</b></div></div></div>`:''}
@@ -117,7 +119,8 @@ function panel3d(){const p=R3.panel,s=CP.site,L=levels();
   p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{CP.lv.view=b.dataset.v;saveProject();setPreset(b.dataset.v);panel3d();});
   $('#mv').onclick=()=>{R3.move=!R3.move;R3.sel=null;const h=R3.stage.querySelector('.hint');if(h)h.textContent=R3.move?'Povuci predmet · dva prsta = zoom':'Jedan prst = okretanje · dva prsta = zoom i pomicanje';panel3d();};
   const rot3=d=>{const o=CP.items.find(i=>i.id===R3.sel);if(!o)return;Plan.push();o.rot=((((o.rot||0)+d)+540)%360)-180;saveProject();R3.scene=build();R3.dirty=true;};
-  if($('#r3l')){$('#r3l').onclick=()=>rot3(15);$('#r3r').onclick=()=>rot3(-15);}
+  if($('#r3l')){$('#r3l').onclick=()=>rot3(15);$('#r3r').onclick=()=>rot3(-15);
+    const sz3=k=>{const o=CP.items.find(i=>i.id===R3.sel);if(!o)return;Plan.push();scaleItem(o,k);saveProject();R3.scene=build();R3.dirty=true;};$('#s3m').onclick=()=>sz3(1/1.15);$('#s3p').onclick=()=>sz3(1.15);}
   $('#nt').onclick=()=>{CP.lv.night=!CP.lv.night;saveProject();R3.scene=build();R3.dirty=true;panel3d();};$('#bk').onclick=close;
   const wh=$('#k-wh');if(wh)wh.onchange=()=>{const v=parseFloat(String(wh.value).replace(',','.'));if(isFinite(v)){CP.lv.wallH=v;saveProject();R3.scene=build();R3.dirty=true;panel3d();}};
   $('#sv').onclick=()=>{R3.renderer.render(R3.scene,R3.cam);R3.cv.toBlob(b=>shareOrSave(b,(CP.name+'_3D_'+(CP.lv.view||'pogled')).replace(/\s+/g,'_')+'.png','image/png'),'image/png');};}
