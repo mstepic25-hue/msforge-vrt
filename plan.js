@@ -24,7 +24,7 @@ view(v){
   v.innerHTML=`<div class="planlay"><div><div class="stage" id="stage"><svg id="psvg" aria-label="Tlocrt"></svg><div class="hint" id="phint">Povuci predmet · prazno = pomicanje · dva prsta = zoom · mreža 1 m</div>
     <div class="zb" id="pzb"><button id="zin" aria-label="Povećaj">+</button><button id="zout" aria-label="Smanji">−</button><button id="zfit" aria-label="Cijeli plan" style="font-size:14px">⤢</button></div></div>
     <div id="qbar"></div>
-    <div class="row" style="margin-top:8px"><button class="pri" id="b3d">3D</button><button id="undo">↶ Poništi</button><button id="snapb" aria-pressed="${this.snap}">Mreža</button><button id="pngb">Spremi sliku</button></div></div>
+    <div class="row" style="margin-top:8px"><button class="pri" id="b3d">3D</button><button id="undo">↶ Poništi</button><button id="snapb" aria-pressed="${this.snap}">Mreža</button><button id="walkb">▶ Šetnja</button><span class="muted" style="align-self:center;font-size:13px">✓ sve se sprema samo</span></div></div>
    <div class="card" id="ppanel" style="margin-top:10px"></div></div>`;
   this.svg=$('#psvg');this.panelEl=$('#ppanel');this.bind();this.render();requestAnimationFrame(()=>this.fit());
   $('#b3d').onclick=()=>{if(window.V3)V3.open($('#stage'),this.panelEl);else toast('3D se još učitava…');};
@@ -96,7 +96,7 @@ bind(){const svg=this.svg,ptrs=new Map();let drag=null,pinch=null,moved=false;
   $('#zin').onclick=()=>this.zoomAt(this.center(),1/1.3);$('#zout').onclick=()=>this.zoomAt(this.center(),1.3);$('#zfit').onclick=()=>this.fit();
   $('#undo').onclick=()=>{const h=this.hist.pop();if(!h)return toast('Nema što poništiti');CP.items=JSON.parse(h);if(this.sel!=null&&!this.byId(this.sel))this.sel=null;saveProject();this.render();};
   $('#snapb').onclick=e=>{this.snap=!this.snap;e.target.setAttribute('aria-pressed',String(this.snap));this.drawSvg();};
-  $('#pngb').onclick=()=>{if(window.V3&&V3.active()){const b=document.getElementById('sv');if(b)return b.click();}this.png().then(b=>saveToProject(b,'Tlocrt','plan'));};
+  $('#walkb').onclick=()=>{if(!window.V3)return toast('3D se još učitava…');if(!V3.active())V3.open($('#stage'),this.panelEl);setTimeout(()=>V3.walk(),500);};
 },
 async png(W){W=W||2400;const keep={...this.vb},ks=this.sel;this.sel=null;const b=this.bounds();const w=b.x1-b.x0,h=b.y1-b.y0;this.vb={x:b.x0,y:-b.y1,w,h};this.drawSvg();this.setVB();
   const s=new XMLSerializer().serializeToString(this.svg);this.vb=keep;this.sel=ks;this.setVB();this.drawSvg();const H=Math.round(W*h/w);

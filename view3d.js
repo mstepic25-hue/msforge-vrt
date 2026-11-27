@@ -84,6 +84,26 @@ function presets(){const s=CP.site,b=bnds(),hb=houseBox(),cx=(b.x0+b.x1)/2,cy=(b
   P['Iz zraka']={p:[b.x0-8,b.y0-14],h:16,t:[cx,cy],th:0};P['Odozgo']={p:[cx,cy-0.5],h:Math.max(30,(b.x1-b.x0)*1.4),t:[cx,cy+0.5],th:0};return P;}
 function setPreset(n){const p=presets()[n];if(!p)return;const L=levels();const bh=p.lvl==='R'?L.R:p.lvl==='P'?L.P:0;const pos=V(p.p[0],bh+p.h,p.p[1]),t=V(p.t[0],p.th||0,p.t[1]);
   R3.tgt.copy(t);R3.sph.setFromVector3(pos.clone().sub(t));R3.cam.position.copy(pos);R3.cam.lookAt(t);R3.dirty=true;}
+function walkPts(){const s=CP.site,L=levels(),P=presets(),pts=[],E=1.65;const add=(x,y)=>pts.push(V(x,levelAt(x,y,L)+E,y));
+  const u=P['Ulaz'];if(u)pts.push(V(u.p[0],(u.lvl==='R'?L.R:u.lvl==='P'?L.P:0)+E,u.p[1]));
+  const st=CP.items.find(o=>o.t==='stairs');
+  if(st){const a=(st.rot||0)*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),base=itemBase(st,L),t=stairTop(st);pts.push(V(st.x-ux*1.3,base+E,st.y-uy*1.3));pts.push(V(t[0]+ux*1.0,base+(+st.H||1)+E,t[1]+uy*1.0));}
+  const hb=houseBox();if(s.door)add(s.door.x-1.3,(s.door.y0+s.door.y1)/2);
+  add(hb.x-0.8,hb.y-1.5);add(hb.x+hb.w*0.45,hb.y-1.9);
+  if(s.terrace){const n=s.terrace.length,cx=s.terrace.reduce((a,p)=>a+p[0],0)/n,cy=s.terrace.reduce((a,p)=>a+p[1],0)/n;add(cx-1.5,cy-0.5);add(cx+1.2,cy+0.4);}else add(hb.x+hb.w+1.5,hb.y-1.2);
+  if(!u&&!st){pts.length=0;const cx=hb.x+hb.w/2,cy=hb.y+hb.h/2,r=Math.max(hb.w,hb.h)*0.9;for(let i=0;i<=10;i++){const a=-Math.PI/2+i/10*Math.PI*1.6;pts.push(V(cx+Math.cos(a)*r,E+0.8,cy+Math.sin(a)*r));}}
+  return pts.filter((p,i,a)=>!i||p.distanceTo(a[i-1])>0.4);}
+async function walk(){if(!R3||R3.walking)return;const pts=walkPts();if(pts.length<2){toast('Za šetnju treba barem ulaz ili stepenice.');return;}
+  const cur=new T.CatmullRomCurve3(pts,false,'centripetal'),len=cur.getLength(),dur=Math.min(45,Math.max(14,len/1.1))*1000;
+  const hb=houseBox(),F=V(hb.x+hb.w*0.35,1.1,hb.y-2.5);
+  R3.walking=true;R3.video=null;panel3d();let rec=null;const ch=[];
+  try{if(window.MediaRecorder&&R3.cv.captureStream){const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(R3.cv.captureStream(30),mt?{mimeType:mt,videoBitsPerSecond:8e6}:{});rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};rec.start(500);}}catch(e){rec=null;}
+  const t0=performance.now()+600;
+  await new Promise(res=>{const step=()=>{if(!R3||!R3.walking)return res();let t=Math.max(0,(performance.now()-t0)/dur);if(t>1)t=1;const e=t*t*(3-2*t);
+    const p=cur.getPointAt(e),d=cur.getTangentAt(Math.min(0.999,e)).setY(0).normalize();const q=p.clone().addScaledVector(d,3);q.y-=0.35;const w=Math.min(1,Math.max(0,(e-0.72)/0.22));if(w>0){const sw=w*w*(3-2*w);q.lerp(F,sw);}R3.cam.position.copy(p);R3.cam.lookAt(q);R3.renderer.render(R3.scene,R3.cam);
+    if(t>=1)return setTimeout(res,900);requestAnimationFrame(step);};step();});
+  if(rec){await new Promise(r=>{rec.onstop=r;rec.stop();});R3.video=new Blob(ch,{type:rec.mimeType||'video/webm'});}
+  if(R3){R3.walking=false;applyCam();panel3d();if(R3.video)toast('Šetnja je gotova. „Spremi video” je ispod slike.',4000);}}
 function applyCam(){R3.cam.position.copy(R3.tgt).add(new T.Vector3().setFromSpherical(R3.sph));R3.cam.lookAt(R3.tgt);R3.dirty=true;}
 function resize(){if(!R3)return;const r=R3.stage.getBoundingClientRect();R3.renderer.setSize(r.width,r.height,false);R3.cam.aspect=r.width/Math.max(1,r.height);R3.cam.updateProjectionMatrix();R3.dirty=true;}
 function open(stage,panel){
@@ -113,7 +133,7 @@ function panel3d(){const p=R3.panel,s=CP.site,L=levels();
   p.innerHTML=`<h2>3D maketa</h2><div class="btns">${Object.keys(presets()).map(n=>`<button data-v="${esc(n)}"${CP.lv.view===n?' aria-pressed="true"':''}>${esc(n)}</button>`).join('')}</div>
    <div class="row" style="margin-top:8px"><button id="mv" aria-pressed="${!!R3.move}">Pomiči predmete</button>${(()=>{const o=R3.move&&R3.sel!=null?CP.items.find(i=>i.id===R3.sel):null;return o?`<span class="muted">${esc(NAME[o.t]||'')}</span><button id="r3l" aria-label="Zakreni ulijevo 15°">↺ 15°</button><button id="r3r" aria-label="Zakreni udesno 15°">↻ 15°</button><button id="s3m">− Manje</button><button id="s3p">+ Veće</button>`:'';})()}</div>
    ${R3.move?'<p class="muted" style="margin:6px 0 0">Povuci predmet prstom po terenu. Dva prsta = zoom. Isključi za okretanje pogleda.</p>':''}
-   <div class="row" style="margin-top:8px"><button id="nt" aria-pressed="${!!CP.lv.night}">Noć</button><button class="pri" id="sv">Spremi pogled</button><button id="bk">Natrag na tlocrt</button></div>
+   <div class="row" style="margin-top:8px"><button id="nt" aria-pressed="${!!CP.lv.night}">Noć</button><button class="pri" id="wk">${R3.walking?'■ Zaustavi':'▶ Šetnja'}</button>${R3.video&&!R3.walking?'<button id="wv">Spremi video</button>':''}<button id="bk">Natrag na tlocrt</button></div>
    ${s.wall?`<div class="f" style="margin-top:8px"><div><label for="k-wh">Visina kamenog zida (m)</label><input type="number" id="k-wh" step="0.1" value="${CP.lv.wallH}"></div><div><label>Parking niže od ulaza</label><div style="padding:9px 0"><b>${fmt(-L.P,2)} m</b></div></div></div>`:''}
    <p class="muted">Maketa u mjerama iz projekta (±0,5 m), prozori približno. Nije fotografija: služi za provjeru rasporeda i visina.</p>`;
   p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{CP.lv.view=b.dataset.v;saveProject();setPreset(b.dataset.v);panel3d();});
@@ -123,8 +143,9 @@ function panel3d(){const p=R3.panel,s=CP.site,L=levels();
     const sz3=k=>{const o=CP.items.find(i=>i.id===R3.sel);if(!o)return;Plan.push();scaleItem(o,k);saveProject();R3.scene=build();R3.dirty=true;};$('#s3m').onclick=()=>sz3(1/1.15);$('#s3p').onclick=()=>sz3(1.15);}
   $('#nt').onclick=()=>{CP.lv.night=!CP.lv.night;saveProject();R3.scene=build();R3.dirty=true;panel3d();};$('#bk').onclick=close;
   const wh=$('#k-wh');if(wh)wh.onchange=()=>{const v=parseFloat(String(wh.value).replace(',','.'));if(isFinite(v)){CP.lv.wallH=v;saveProject();R3.scene=build();R3.dirty=true;panel3d();}};
-  $('#sv').onclick=()=>{R3.renderer.render(R3.scene,R3.cam);R3.cv.toBlob(b=>saveToProject(b,'3D · '+(CP.lv.view||'pogled'),'3d'),'image/jpeg',0.92);};}
-window.V3={open,close,active:()=>!!(R3&&R3.on),rebuild:()=>{if(R3&&R3.on){R3.scene=build();R3.dirty=true;}},snapshot:async(view,w,h)=>{/* za list: slika iz zadanog pogleda */
+  $('#wk').onclick=()=>{if(R3.walking){R3.walking=false;return;}walk();};
+  if($('#wv'))$('#wv').onclick=()=>shareOrSave(R3.video,(CP.name+'_setnja').replace(/\s+/g,'_')+(/mp4/.test(R3.video.type)?'.mp4':'.webm'),R3.video.type);}
+window.V3={open,close,walk,active:()=>!!(R3&&R3.on),rebuild:()=>{if(R3&&R3.on){R3.scene=build();R3.dirty=true;}},snapshot:async(view,w,h)=>{/* za list: slika iz zadanog pogleda */
   const st=document.createElement('div');st.style.cssText=`position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px`;document.body.appendChild(st);st.innerHTML='<svg></svg>';
   const cv=document.createElement('canvas');st.appendChild(cv);const renderer=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h,false);renderer.shadowMap.enabled=true;renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   const keep=R3;R3={renderer,cv,stage:st,cam:new T.PerspectiveCamera(55,w/h,0.1,400),tgt:new T.Vector3(),sph:new T.Spherical()};R3.scene=build();setPreset(view);renderer.render(R3.scene,R3.cam);const url=cv.toDataURL('image/jpeg',0.88);renderer.dispose();st.remove();R3=keep;return url;}};

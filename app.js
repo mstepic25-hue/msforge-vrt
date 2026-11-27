@@ -321,7 +321,6 @@ async function simplePhotos(v){const c=CP.cfg;
     await saveProject(true);simplePhotos(v);toast('Gotovo. Pogledaj Trošak i Podijeli.',4000);};f.click();});
   v.querySelectorAll('[data-cmp]').forEach(e=>e.oninput=()=>{const b=document.querySelector(`#pair${e.dataset.cmp} .before`);if(b)b.style.clipPath=`inset(0 ${100-e.value}% 0 0)`;});
 }
-async function saveToProject(blob,label,kind){CP.photos.push({id:uid(),label,kind,orig:await putBlob(blob),ai:null,comp:null,mask:null,al:{dx:0,dy:0,sc:0}});await saveProject(true);toast('Spremljeno u Slike: „'+label+'”. Odande je možeš podijeliti ili poslati u Gemini.',4500);}
 function stepTxt(ph){if(ph.kind==='3d'&&!ph.ai)return 'Slika iz 3D makete. „Pošalji u Gemini” pretvara je u realističan prikaz istog rasporeda.';if(ph.kind==='plan'&&!ph.ai)return 'Slika tlocrta. Možeš je podijeliti ili poslati u Gemini za uredan crtež.';if(ph.comp)return '✓ Gotovo – prijedlog je zaključan. Možeš na tlocrt ili na list.';if(ph.ai)return 'Korak 3: prstom oboji kuću, zid i stijenu (što mora ostati s fotografije) pa stisni „Složi”.';if(ph.sent)return 'Korak 2: kad Gemini napravi sliku, spremi je i stisni „Učitaj rezultat”.';return 'Korak 1: pošalji fotografiju u Gemini – upit je već složen i kopiran.';}
 const promptOf=i=>CP.photos[i].prompt||buildPrompt(CP.photos[i]);
 async function renderPair(i){const ph=CP.photos[i],el=$('#pair'+i);if(!el)return;const o=await blobURL(ph.orig),a=await blobURL(ph.comp||ph.ai);
