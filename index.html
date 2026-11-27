@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2F5D45">
-<title>MS Forge Vrt</title>
+<title>MS Forge Dom</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -62,13 +62,25 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;
 .toast.on{opacity:1}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--mossl);color:var(--moss);font-size:12px;margin:2px 4px 2px 0}
 .pill.r{background:var(--corl);color:var(--cor)}
+button.big{width:100%;min-height:58px;font-size:17px;font-weight:650;border-radius:12px}
+button.lnk{border:0;background:none;color:var(--moss);text-decoration:underline;width:100%;margin-top:6px;font-size:14px}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:760px){.styles{grid-template-columns:repeat(4,1fr)}}
+.sc{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;text-align:left;padding:0;min-height:0;display:flex;flex-direction:column}
+.sc .art{height:78px;width:100%}
+.sc b{display:block;padding:8px 10px 0;font-size:15px}
+.sc span{display:block;padding:2px 10px 10px;font-size:12px;color:var(--muted)}
+.sc[aria-pressed=true]{border-color:var(--moss);background:var(--mossl)}
+.steps{display:flex;gap:6px;margin:0 0 12px}.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--moss)}
+.mod{display:flex;gap:12px;align-items:center}.mod .ic{width:48px;height:48px;border-radius:12px;background:var(--mossl);display:grid;place-items:center;flex:none}
+.soon{opacity:.62}.tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--mossl);color:var(--moss);vertical-align:middle;font-weight:500}
 @media(min-width:900px){ .planlay{display:grid;grid-template-columns:1fr 360px;gap:12px} .planlay .stage{height:calc(100dvh - 200px)} }
 </style>
 </head>
 <body>
 <header>
   <button class="icon" id="back" aria-label="Natrag" style="display:none">←</button>
-  <h1 id="title">MS Forge Vrt</h1>
+  <h1 id="title">MS Forge Dom</h1>
   <span id="hbtns" class="row"></span>
 </header>
 <main id="main"><div class="wrap" id="view"></div></main>
@@ -81,6 +93,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileProj" accept=".json,application/json" hidden>
 <script src="data.js"></script>
 <script src="loc.js"></script>

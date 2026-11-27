@@ -1,7 +1,7 @@
 {
-  "name": "MS Forge Vrt",
-  "short_name": "MS Forge Vrt",
-  "description": "Uređenje dvorišta: fotografije, AI prijedlog, tlocrt, 3D i troškovnik",
+  "name": "MS Forge Dom",
+  "short_name": "MS Forge Dom",
+  "description": "Dom: vrt i dvorište (prijedlog, trošak, biljke, tlocrt, 3D); uskoro kuća i majstor",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

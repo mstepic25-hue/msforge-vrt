@@ -1,4 +1,4 @@
-# MS Forge Vrt
+# MS Forge Dom (vrt i dvorište)
 
 Web aplikacija (PWA) za uređenje dvorišta: fotografije i AI prijedlog (preko Geminija), zaključavanje kuće i zida s fotografije, tlocrt s pomicanjem predmeta, stepenice po visini, 3D maketa, količine, okvirni trošak i gotov list.
 
