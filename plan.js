@@ -21,6 +21,7 @@ const Plan={vb:{x:-8,y:-12,w:30,h:24},sel:null,snap:true,hist:[],
 view(v){
   v.innerHTML=`<div class="planlay"><div><div class="stage" id="stage"><svg id="psvg" aria-label="Tlocrt"></svg><div class="hint" id="phint">Povuci predmet · prazno = pomicanje · dva prsta = zoom · mreža 1 m</div>
     <div class="zb" id="pzb"><button id="zin" aria-label="Povećaj">+</button><button id="zout" aria-label="Smanji">−</button><button id="zfit" aria-label="Cijeli plan" style="font-size:14px">⤢</button></div></div>
+    <div id="qbar"></div>
     <div class="row" style="margin-top:8px"><button class="pri" id="b3d">3D</button><button id="undo">↶ Poništi</button><button id="snapb" aria-pressed="${this.snap}">Mreža</button><button id="pngb">Spremi sliku</button></div></div>
    <div class="card" id="ppanel" style="margin-top:10px"></div></div>`;
   this.svg=$('#psvg');this.panelEl=$('#ppanel');this.bind();this.render();requestAnimationFrame(()=>this.fit());
@@ -100,7 +101,7 @@ async png(W){W=W||2400;const keep={...this.vb},ks=this.sel;this.sel=null;const b
 num(id,lab,val,step,min,max){return `<div><label for="${id}">${lab}</label><input type="number" id="${id}" value="${val}" step="${step}" min="${min}" max="${max}" inputmode="decimal"></div>`;},
 selF(id,lab,opts,val){return `<div><label for="${id}">${lab}</label><select id="${id}">${opts.map(([v,t])=>`<option value="${v}"${v===val?' selected':''}>${t}</option>`).join('')}</select></div>`;},
 calcHtml(o){const c=stairCalc(o);return `<b>${c.n}</b> stepenica · visina <b>${fmt(c.R*100)} cm</b> · gazište <b>${Math.round(c.T*100)} cm</b> · dužina <b>${fmt(c.L,2)} m</b>${o.kind!=='drvo'?`<br>jedan blok ≈ <b>${c.kg} kg</b>, ukupno ≈ <b>${fmt(c.tot)} t</b>${c.kg>150?' – treba bager ili kran':''}`:''}`;},
-panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.sel):null;
+panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.sel):null;const qb=$('#qbar');if(qb)qb.innerHTML='';
   if(!o){p.innerHTML=`<h2>Dodaj na tlocrt</h2><div class="btns">${ADD.map(([t,n])=>`<button data-add="${t}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button id="prop">${CP.proposal?'Vrati prijedlog':'Predloži raspored'}</button></div>
     <p class="muted">Kuća, zid i stijena su iz projekta i ne pomiču se. Dodirni predmet za uređivanje. Količine i trošak su na kartici „Količine”.</p>`;
@@ -112,13 +113,14 @@ panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.
   else if(o.t==='block')f=`<div class="f">${this.num('k-w','Dužina (m)',o.w,0.1,0.3,4)}${this.num('k-h','Širina (m)',o.h,0.1,0.3,4)}</div>`;
   else if(o.t==='tree'||o.t==='shrub')f=`<div class="f">${this.selF('k-sp','Vrsta',Object.keys(SP[o.t]).map(k=>[k,k]),o.sp)}</div>`;
   else if(o.t==='bed')f=`<div class="f">${this.selF('k-sp','Biljke',Object.keys(SP.bed).map(k=>[k,k]),o.sp)}${this.num('k-w','Dužina (m)',o.w,0.1,0.4,10)}${this.num('k-h','Širina (m)',o.h,0.1,0.3,5)}</div>`;
-  p.innerHTML=`<h2>${NAME[o.t]}</h2>${f}<label for="k-rot" style="margin-top:8px">Zakret: <b id="rotv">${Math.round(o.rot||0)}°</b></label><input type="range" id="k-rot" min="-180" max="180" step="1" value="${Math.round(o.rot||0)}">
-   <div class="row" style="margin-top:8px"><button id="rl">↺ 15°</button><button id="rr">↻ 15°</button><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button><button class="pri" id="done">Gotovo</button></div>`;
+  if(qb)qb.innerHTML=`<div class="qbar"><span class="qn">${NAME[o.t]} <b id="rotv">${Math.round(o.rot||0)}°</b></span><button id="rl" aria-label="Zakreni ulijevo 15°">↺</button><input type="range" id="k-rot" aria-label="Zakret" min="-180" max="180" step="1" value="${Math.round(o.rot||0)}"><button id="rr" aria-label="Zakreni udesno 15°">↻</button><button class="pri" id="done">Gotovo</button></div>`;
+  p.innerHTML=`<h2>${NAME[o.t]}</h2>${f}
+   <div class="row" style="margin-top:8px"><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button></div>`;
   const bind=(id,key,isNum)=>{const e=$('#'+id);if(!e)return;e.onfocus=()=>this.push();e.oninput=e.onchange=()=>{const v=isNum?parseFloat(String(e.value).replace(',','.')):e.value;if(isNum&&!isFinite(v))return;o[key]=v;saveProject();this.drawSvg();const sc=$('#scalc');if(sc&&o.t==='stairs')sc.innerHTML=this.calcHtml(o);};};
   bind('k-kind','kind');bind('k-H','H',1);bind('k-W','W',1);bind('k-L','L',1);bind('k-w','w',1);bind('k-h','h',1);bind('k-sp','sp');
   const r=$('#k-rot');r.onpointerdown=()=>this.push();r.oninput=()=>{o.rot=+r.value;$('#rotv').textContent=o.rot+'°';saveProject();this.drawSvg();};
   const nr=a=>((a+540)%360)-180;
-  $('#rl').onclick=()=>{this.push();o.rot=nr((o.rot||0)+15);saveProject();this.render();};$('#rr').onclick=()=>{this.push();o.rot=nr((o.rot||0)-15);saveProject();this.render();};
+  const st=d=>{this.push();o.rot=nr((o.rot||0)+d);saveProject();this.drawSvg();r.value=Math.round(o.rot);$('#rotv').textContent=Math.round(o.rot)+'°';};$('#rl').onclick=()=>st(15);$('#rr').onclick=()=>st(-15);
   $('#dup').onclick=()=>{this.push();const c=JSON.parse(JSON.stringify(o));c.id=++CP.nid;c.x+=0.8;c.y-=0.8;CP.items.push(c);this.sel=c.id;saveProject();this.render();};
   $('#del').onclick=()=>{this.push();CP.items=CP.items.filter(x=>x!==o);this.sel=null;saveProject();this.render();};
   $('#done').onclick=()=>{this.sel=null;this.render();};

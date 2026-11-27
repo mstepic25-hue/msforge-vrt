@@ -180,7 +180,10 @@ function wizard(v){
     const L=parseFloat(String($('#w-hl').value).replace(',','.'))||10,W=parseFloat(String($('#w-hw').value).replace(',','.'))||8;CP.site.house=[[0,0],[L,0],[L,W],[0,W]];CP.site.door={x:0,y0:W/2-0.55,y1:W/2+0.55};
     CP.items=genProposal();await saveProject(true);NAV.view='proj';NAV.tab='slike';route();toast('Projekt napravljen. Dodaj prvu fotografiju.',3500);};
 }
-function fixProject(p){p.mode=p.mode||'pro';p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
+function fixPrilisce(s){if(!s||s.fill1||!/157,90/.test(s.houseLabel||''))return;
+  s.low=(s.low||[]).map(r=>r[0]===-3.2&&r[1]===2.6&&r[2]===0&&r[3]===6.2?[-3.2,2.6,-2,6.2]:r);(s.yard3d=s.yard3d||[]).push([-2,2.6,0,6.2]);(s.yard=s.yard||[]).push([-2,4.3,0,6.2]);
+  if(s.side3d)s.side3d.y1=6.2;if(s.side)s.side.y1=6.2;s.fill1=1;}
+function fixProject(p){p.mode=p.mode||'pro';fixPrilisce(p.site);p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
 
 /* ---------- uvoz / izvoz ---------- */
 $('#fileProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;

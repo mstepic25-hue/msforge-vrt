@@ -15,6 +15,9 @@ function offsetPoly(P,d){const n=P.length,out=[];let a=0;for(let i=0;i<n;i++){co
   for(let i=0;i<n;i++){const p=P[(i-1+n)%n],c=P[i],q=P[(i+1)%n];const a1=n2([(c[1]-p[1])*s,-(c[0]-p[0])*s]),a2=n2([(q[1]-c[1])*s,-(q[0]-c[0])*s]),b=n2([a1[0]+a2[0],a1[1]+a2[1]]);const k=d/Math.max(0.3,b[0]*a1[0]+b[1]*a1[1]);out.push([c[0]+b[0]*k,c[1]+b[1]*k]);}return out;}
 function levels(){const s=CP.site,st=CP.items.find(o=>o.t==='stairs');const H=st?Math.max(0.2,+st.H||1):1;const R=s.wall?-Math.max(0.3,+CP.lv.wallH||1):0;return {R,P:(s.low&&s.low.length)?Math.max(R,-H):0};}
 function levelAt(x,y,L){const s=CP.site;if(inPoly(x,y,s.rock))return s.rockLevel!=null?s.rockLevel:1.1;if((s.low||[]).some(r=>inR(x,y,r)))return L.P;if(s.wall&&y<s.wall.yIn-s.wall.t)return L.R;return 0;}
+function stairTop(o){const c=stairCalc(o),a=(o.rot||0)*Math.PI/180;return [o.x+Math.cos(a)*c.L,o.y+Math.sin(a)*c.L];}
+function itemBase(o,L){const b=levelAt(o.x,o.y,L);if(o.t==='stairs'){const t=stairTop(o),tl=levelAt(t[0],t[1],L);if(tl>b+0.05)return tl-Math.max(0.1,+o.H||1);}return b;}
+function inStairs(px,py){return CP.items.some(o=>{if(o.t!=='stairs')return false;const c=stairCalc(o),a=(o.rot||0)*Math.PI/180,dx=px-o.x,dy=py-o.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return u>-0.35&&u<c.L+0.35&&Math.abs(v)<o.W/2+0.4;});}
 function bnds(){const b=Plan.bounds();return b;}
 
 function build(){
@@ -35,7 +38,7 @@ function build(){
     const xs=s.rock.map(p=>p[0]),ys=s.rock.map(p=>p[1]);for(let i=0;i<30;i++){const x=Math.min(...xs)+r2()*(Math.max(...xs)-Math.min(...xs)),y=Math.min(...ys)+r2()*(Math.max(...ys)-Math.min(...ys));if(!inPoly(x,y,s.rock))continue;
       const m=new T.Mesh(new T.DodecahedronGeometry(0.6+r2()*0.9,0),mRock);m.position.copy(V(x,0.4+r2()*2.6,y));m.rotation.set(r2()*3,r2()*3,r2()*3);m.castShadow=m.receiveShadow=true;sc.add(m);}}
   const row=(a0,a1,c,h0,h1,along)=>{const n=Math.ceil(Math.abs(a1-a0)/0.95),rows=Math.max(1,Math.ceil((h1-h0)/0.85));for(let r=0;r<rows;r++)for(let i=0;i<n;i++){const t=(i+0.5+(r%2)*0.45)/n;
-    const me=new T.Mesh(new T.DodecahedronGeometry(0.45+rr()*0.25,0),mStone.clone());me.material.color.offsetHSL(0,(rr()-0.5)*0.05,(rr()-0.5)*0.12);const a=a0+(a1-a0)*t,bb=c+(rr()-0.5)*0.35;me.scale.set(1.15,0.8+rr()*0.25,0.95);
+    const me=new T.Mesh(new T.DodecahedronGeometry(0.45+rr()*0.25,0),mStone.clone());me.material.color.offsetHSL(0,(rr()-0.5)*0.05,(rr()-0.5)*0.12);const a=a0+(a1-a0)*t,bb=c+(rr()-0.5)*0.35;if(along?inStairs(a,bb):inStairs(bb,a))continue;me.scale.set(1.15,0.8+rr()*0.25,0.95);
     me.position.copy(along?V(a,h0+0.4+r*0.8,bb):V(bb,h0+0.4+r*0.8,a));me.rotation.set(rr()*2,rr()*2,rr()*2);me.castShadow=me.receiveShadow=true;sc.add(me);}};
   if(s.wall)row(s.wall.x0,s.wall.x1,s.wall.yIn-s.wall.t/2,L.R,0.35,true);
   if(s.side3d)row(s.side3d.y0,s.side3d.y1,s.side3d.x,L.R,0.35,false);
@@ -51,7 +54,7 @@ function build(){
   (s.glass||[]).forEach(ei=>{const p=Hs[ei],q=Hs[(ei+1)%Hs.length];along(ei,0.15,Math.hypot(q[0]-p[0],q[1]-p[1])-0.15,0.05,band,mGl);});
   if(s.door)sc.add(box(s.door.x-0.06,s.door.x,s.door.y0,s.door.y1,0,2.2,mD));
   // predmeti
-  CP.items.forEach(o=>{const base=levelAt(o.x,o.y,L);const g=new T.Group();g.position.copy(V(o.x,base,o.y));g.rotation.y=(o.rot||0)*Math.PI/180;const ri=rnd(o.id*97+3);
+  CP.items.forEach(o=>{const base=itemBase(o,L);const g=new T.Group();g.userData.itemId=o.id;g.position.copy(V(o.x,base,o.y));g.rotation.y=(o.rot||0)*Math.PI/180;const ri=rnd(o.id*97+3);
     if(o.t==='stairs'){const c=stairCalc(o),k=STAIR_KIND[o.kind]||STAIR_KIND.blokovi;for(let i=0;i<c.n;i++){const hh=(i+1)*c.R;const m=mat(k.col,{flatShading:true});m.color.offsetHSL(0,0,(ri()-0.5)*0.08);
         const st=new T.Mesh(new T.BoxGeometry(c.T+0.08,hh,o.W+(o.kind==='blokovi'?ri()*0.25:0)),m);st.position.set(i*c.T+c.T/2,hh/2,(ri()-0.5)*0.08);if(o.kind==='blokovi')st.rotation.y=(ri()-0.5)*0.06;st.castShadow=st.receiveShadow=true;g.add(st);
         if(o.kind==='blokovi'&&ri()>0.4){const mo=new T.Mesh(new T.SphereGeometry(0.12,6,4),mat(0x4f7a3a));mo.scale.set(1.6,0.35,1);mo.position.set(i*c.T+0.05,hh,(ri()-0.5)*o.W);g.add(mo);}}}
@@ -87,13 +90,18 @@ function open(stage,panel){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   R3={renderer,cv,stage,panel,cam:new T.PerspectiveCamera(55,1,0.1,400),tgt:new T.Vector3(),sph:new T.Spherical(),on:true,dirty:true};R3.scene=build();resize();
   const P=presets();setPreset(P[CP.lv.view]?CP.lv.view:Object.keys(P)[0]);
-  const ptr=new Map();let last=null,pin=null;
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];if(ptr.size===2){const [a,b]=[...ptr.values()];pin={d:Math.hypot(a[0]-b[0],a[1]-b[1]),r:R3.sph.radius,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}});
+  const ptr=new Map();let last=null,pin=null;const ray=new T.Raycaster(),ndc=new T.Vector2();
+  const pick=e=>{const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,R3.cam);return ray;};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];
+    if(R3.move&&ptr.size===1){const rc=pick(e),h=rc.intersectObjects(R3.scene.children,true)[0];let g=h&&h.object;while(g&&g.userData.itemId==null)g=g.parent;
+      if(g){Plan.push();const pl=new T.Plane(new T.Vector3(0,1,0),-g.position.y),q=new T.Vector3();rc.ray.intersectPlane(pl,q);R3.drag={g,pl,off:q?g.position.clone().sub(q):new T.Vector3()};if(R3.sel!==g.userData.itemId){R3.sel=g.userData.itemId;panel3d();}}}
+    if(ptr.size===2)R3.drag=null;if(ptr.size===2){const [a,b]=[...ptr.values()];pin={d:Math.hypot(a[0]-b[0],a[1]-b[1]),r:R3.sph.radius,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}});
   cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+    if(R3.drag&&ptr.size===1){const q=new T.Vector3();if(pick(e).ray.intersectPlane(R3.drag.pl,q)){R3.drag.g.position.x=q.x+R3.drag.off.x;R3.drag.g.position.z=q.z+R3.drag.off.z;R3.dirty=true;}return;}
     if(ptr.size===2&&pin){const [a,b]=[...ptr.values()];R3.sph.radius=Math.min(150,Math.max(1.5,pin.r*pin.d/Math.hypot(a[0]-b[0],a[1]-b[1])));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=m[0]-pin.m[0],dy=m[1]-pin.m[1];pin.m=m;const s=R3.sph.radius/600;
       const right=new T.Vector3().setFromMatrixColumn(R3.cam.matrix,0),fwd=new T.Vector3().subVectors(R3.tgt,R3.cam.position).setY(0).normalize();R3.tgt.addScaledVector(right,-dx*s).addScaledVector(fwd,dy*s);applyCam();return;}
     if(ptr.size===1&&last){const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];R3.sph.theta-=dx*0.006;R3.sph.phi=Math.min(1.53,Math.max(0.08,R3.sph.phi-dy*0.006));applyCam();}});
-  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pin=null;if(ptr.size===1)last=[...ptr.values()][0];};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const up=e=>{if(R3.drag){const g=R3.drag.g,o=CP.items.find(i=>i.id===g.userData.itemId);R3.drag=null;if(o){o.x=+g.position.x.toFixed(2);o.y=+(-g.position.z).toFixed(2);saveProject();R3.scene=build();R3.dirty=true;}}ptr.delete(e.pointerId);if(ptr.size<2)pin=null;if(ptr.size===1)last=[...ptr.values()][0];};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();R3.sph.radius=Math.min(150,Math.max(1.5,R3.sph.radius*(e.deltaY>0?1.1:0.9)));applyCam();},{passive:false});
   window.addEventListener('resize',resize);const loop=()=>{if(!R3||!R3.on)return;if(R3.dirty){R3.renderer.render(R3.scene,R3.cam);R3.dirty=false;}requestAnimationFrame(loop);};loop();panel3d();
 }
@@ -101,10 +109,15 @@ function close(){if(!R3)return;const {stage}=R3;R3.on=false;R3.renderer.dispose(
   const hint=stage.querySelector('.hint');if(hint)hint.textContent='Povuci predmet · prazno = pomicanje · dva prsta = zoom · mreža 1 m';Plan.render();}
 function panel3d(){const p=R3.panel,s=CP.site,L=levels();
   p.innerHTML=`<h2>3D maketa</h2><div class="btns">${Object.keys(presets()).map(n=>`<button data-v="${esc(n)}"${CP.lv.view===n?' aria-pressed="true"':''}>${esc(n)}</button>`).join('')}</div>
+   <div class="row" style="margin-top:8px"><button id="mv" aria-pressed="${!!R3.move}">Pomiči predmete</button>${(()=>{const o=R3.move&&R3.sel!=null?CP.items.find(i=>i.id===R3.sel):null;return o?`<span class="muted">${esc(NAME[o.t]||'')}</span><button id="r3l" aria-label="Zakreni ulijevo 15°">↺ 15°</button><button id="r3r" aria-label="Zakreni udesno 15°">↻ 15°</button>`:'';})()}</div>
+   ${R3.move?'<p class="muted" style="margin:6px 0 0">Povuci predmet prstom po terenu. Dva prsta = zoom. Isključi za okretanje pogleda.</p>':''}
    <div class="row" style="margin-top:8px"><button id="nt" aria-pressed="${!!CP.lv.night}">Noć</button><button class="pri" id="sv">Spremi pogled</button><button id="bk">Natrag na tlocrt</button></div>
    ${s.wall?`<div class="f" style="margin-top:8px"><div><label for="k-wh">Visina kamenog zida (m)</label><input type="number" id="k-wh" step="0.1" value="${CP.lv.wallH}"></div><div><label>Parking niže od ulaza</label><div style="padding:9px 0"><b>${fmt(-L.P,2)} m</b></div></div></div>`:''}
    <p class="muted">Maketa u mjerama iz projekta (±0,5 m), prozori približno. Nije fotografija: služi za provjeru rasporeda i visina.</p>`;
   p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{CP.lv.view=b.dataset.v;saveProject();setPreset(b.dataset.v);panel3d();});
+  $('#mv').onclick=()=>{R3.move=!R3.move;R3.sel=null;const h=R3.stage.querySelector('.hint');if(h)h.textContent=R3.move?'Povuci predmet · dva prsta = zoom':'Jedan prst = okretanje · dva prsta = zoom i pomicanje';panel3d();};
+  const rot3=d=>{const o=CP.items.find(i=>i.id===R3.sel);if(!o)return;Plan.push();o.rot=((((o.rot||0)+d)+540)%360)-180;saveProject();R3.scene=build();R3.dirty=true;};
+  if($('#r3l')){$('#r3l').onclick=()=>rot3(15);$('#r3r').onclick=()=>rot3(-15);}
   $('#nt').onclick=()=>{CP.lv.night=!CP.lv.night;saveProject();R3.scene=build();R3.dirty=true;panel3d();};$('#bk').onclick=close;
   const wh=$('#k-wh');if(wh)wh.onchange=()=>{const v=parseFloat(String(wh.value).replace(',','.'));if(isFinite(v)){CP.lv.wallH=v;saveProject();R3.scene=build();R3.dirty=true;panel3d();}};
   $('#sv').onclick=()=>{R3.renderer.render(R3.scene,R3.cam);R3.cv.toBlob(b=>shareOrSave(b,(CP.name+'_3D_'+(CP.lv.view||'pogled')).replace(/\s+/g,'_')+'.png','image/png'),'image/png');};}
