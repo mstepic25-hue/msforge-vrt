@@ -31,7 +31,7 @@ let saveT=null;
 function saveProject(now){if(!CP)return;CP.updated=Date.now();clearTimeout(saveT);const go=()=>DB.put('projects',CP).catch(e=>toast('Spremanje nije uspjelo: '+e.message));if(now)return go();saveT=setTimeout(go,400);}
 function defaultSite(){return {house:[[0,0],[12,0],[12,8],[0,8]],terrace:null,wall:null,side:null,rock:null,road:null,parking:null,door:{x:0,y0:3,y1:4.1},north:0,houseH:2.9,band:2.45,facade:null};}
 function newProject(name,mode){return {id:'p'+uid(),name:name||'Novi projekt',mode:mode||'pro',created:Date.now(),updated:Date.now(),
-  cfg:{place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil'},site:defaultSite(),items:[],lv:{wallH:1.0,night:false,view:'Iz zraka'},photos:[],works:[],checks:[],nid:100};}
+  cfg:{place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},site:defaultSite(),items:[],lv:{wallH:1.0,night:false,view:'Iz zraka'},photos:[],works:[],checks:[],nid:100};}
 
 /* ---------- navigacija ---------- */
 const NAV={view:'home',tab:'slike'};
@@ -77,13 +77,15 @@ async function homeView(v){
 
 /* ---------- jednostavni način: stilovi, plan, čarobnjak ---------- */
 const STYLES={
- nizo:{n:'Prirodni vrt',d:'trave i trajnice, nizozemski i nordijski',en:'Dutch / Nordic natural garden (Piet Oudolf style), modest and realistic',art:'linear-gradient(170deg,#dfe7cf 0 35%,#a9b98a 35% 55%,#c9a86a 55% 60%,#7d9a5c 60%)'},
- kamen:{n:'Kameni vrt',d:'veliko kamenje, šljunak, malo biljaka',en:'stone garden with large natural boulders and gravel',art:'radial-gradient(circle at 30% 70%,#8d877c 0 18%,transparent 19%),radial-gradient(circle at 70% 60%,#a29b8f 0 22%,transparent 23%),linear-gradient(#e3e1db 0 45%,#c9c4b9 45%)'},
- nord:{n:'Nordijski minimalni',d:'kamen, šljunak, čiste linije',en:'Nordic minimal garden with stone and gravel',art:'linear-gradient(90deg,transparent 0 62%,#6f7a70 62% 64%,transparent 64%),linear-gradient(#eceae4 0 50%,#cfd2cb 50% 80%,#8fa08c 80%)'},
- mod:{n:'Moderni',d:'ravne linije, corten, travnjak',en:'modern clean garden with straight lines',art:'linear-gradient(#e6e8e4 0 45%,#9fbf7d 45% 70%,#a65a2a 70% 74%,#d9d6cf 74%)'},
- medi:{n:'Mediteranski',d:'lavanda, kamen, šljunak (otporne biljke)',en:'Mediterranean-style garden with gravel, stone and drought-tolerant plants; choose plants hardy for continental Croatia',art:'radial-gradient(circle at 25% 65%,#8b7bb8 0 10%,transparent 11%),radial-gradient(circle at 60% 70%,#8b7bb8 0 9%,transparent 10%),linear-gradient(#f2e6c8 0 45%,#d8c49a 45%)'},
- lako:{n:'Lako održavanje',d:'malo košnje, pokrivači tla, malč',en:'low-maintenance garden: ground covers, mulch, few lawn areas',art:'linear-gradient(#e8ebe3 0 45%,#b9c7a5 45% 60%,#8a6f55 60% 66%,#a3b38f 66%)'},
- suma:{n:'Šumski vrt u sjeni',d:'paprati, mahovina, prirodni kamen',en:'woodland shade garden with ferns, moss and natural stone',art:'radial-gradient(circle at 50% 20%,#2f4733 0 35%,transparent 36%),linear-gradient(#5f7d5a 0 50%,#3f5a3d 50%)'}};
+ nizo:{n:'Prirodni vrt',d:'trave i trajnice, nizozemski i nordijski',en:'Dutch / Nordic natural garden (Piet Oudolf style), modest and realistic',pl:'naturalistic drifts of ornamental grasses and perennials (Calamagrostis, Molinia, Echinacea, Salvia, Sedum, Geranium), a narrow gravel path, a few natural boulders, one multi-stem tree',art:'linear-gradient(170deg,#dfe7cf 0 35%,#a9b98a 35% 55%,#c9a86a 55% 60%,#7d9a5c 60%)'},
+ kamen:{n:'Kameni vrt',d:'veliko kamenje, šljunak, malo biljaka',en:'stone garden with large natural boulders and gravel',pl:'large natural limestone boulders in groups, gravel areas, low cushion plants and grasses between the stones, stepping stones',art:'radial-gradient(circle at 30% 70%,#8d877c 0 18%,transparent 19%),radial-gradient(circle at 70% 60%,#a29b8f 0 22%,transparent 23%),linear-gradient(#e3e1db 0 45%,#c9c4b9 45%)'},
+ nord:{n:'Nordijski minimalni',d:'kamen, šljunak, čiste linije',en:'Nordic minimal garden with stone and gravel',pl:'large-format stone slabs and fine gravel in clean straight lines, few plant species in big blocks, a birch or pine, a simple wooden bench',art:'linear-gradient(90deg,transparent 0 62%,#6f7a70 62% 64%,transparent 64%),linear-gradient(#eceae4 0 50%,#cfd2cb 50% 80%,#8fa08c 80%)'},
+ mod:{n:'Moderni',d:'ravne linije, corten, travnjak',en:'modern clean garden with straight lines',pl:'large-format concrete or stone slabs, flush planting beds with corten steel edging, repeated blocks of ornamental grasses (Pennisetum, Calamagrostis) and clipped evergreen balls, one multi-stem feature tree, warm LED uplights, a crisp lawn rectangle',art:'linear-gradient(#e6e8e4 0 45%,#9fbf7d 45% 70%,#a65a2a 70% 74%,#d9d6cf 74%)'},
+ medi:{n:'Mediteranski',d:'lavanda, kamen, šljunak (otporne biljke)',en:'Mediterranean-style garden with gravel, stone and drought-tolerant plants; choose plants hardy for continental Croatia',pl:'gravel garden with natural stone, lavender, sage, rosemary, hardy silver-leaved shrubs, terracotta pots',art:'radial-gradient(circle at 25% 65%,#8b7bb8 0 10%,transparent 11%),radial-gradient(circle at 60% 70%,#8b7bb8 0 9%,transparent 10%),linear-gradient(#f2e6c8 0 45%,#d8c49a 45%)'},
+ lako:{n:'Lako održavanje',d:'malo košnje, pokrivači tla, malč',en:'low-maintenance garden: ground covers, mulch, few lawn areas',pl:'ground covers and bark mulch instead of most of the lawn, evergreen shrubs that need little pruning, a gravel path with steel edging',art:'linear-gradient(#e8ebe3 0 45%,#b9c7a5 45% 60%,#8a6f55 60% 66%,#a3b38f 66%)'},
+ suma:{n:'Šumski vrt u sjeni',d:'paprati, mahovina, prirodni kamen',en:'woodland shade garden with ferns, moss and natural stone',pl:'ferns, hellebores, hostas, moss, a natural stone slab path, small multi-stem trees, dappled light',art:'radial-gradient(circle at 50% 20%,#2f4733 0 35%,transparent 36%),linear-gradient(#5f7d5a 0 50%,#3f5a3d 50%)'}};
+const BOLD={malo:['Malo','zadrži travnjak i popločenje, dodaj gredice uz rub'],srednje:['Srednje','nove gredice, staza, rubovi, stablo i rasvjeta'],novo:['Sve novo','novo dvorište, ostaju samo kuća i ograde']};
+function boldBtns(sel){return `<div class="row" id="bb">${Object.entries(BOLD).map(([k,[n,h]])=>`<button data-b="${k}" aria-pressed="${sel===k}" style="flex:1;min-width:96px"><b>${n}</b><br><span class="muted">${h}</span></button>`).join('')}</div>`;}
 const LIGHT={sunce:['Puno sunce','više od 6 sati'],polu:['Polusjena','4 do 6 sati'],sjena:['Sjena','manje od 4 sata']};
 function styleCards(sel){return `<div class="styles">${Object.entries(STYLES).map(([k,t])=>`<button class="sc" data-st="${k}" aria-pressed="${sel===k}"><div class="art" style="background:${t.art}"></div><b>${t.n}</b><span>${t.d}</span></button>`).join('')}
   <button class="sc" data-st="opis" aria-pressed="${sel==='opis'}"><div class="art" style="background:linear-gradient(135deg,#f6f4ee,#e3ece5);display:grid;place-items:center;font-size:30px;color:#2F5D45">✎</div><b>Opiši svojim riječima</b><span>napiši kakvo dvorište želiš</span></button></div>`;}
@@ -98,13 +100,14 @@ function planBullets(c){const A=Math.max(10,+c.area||100),s=c.style,B=[];
    medi:['Šljunak, kamen i otporne aromatične biljke','Lavanda i kadulja na suncu','Posude za biljke osjetljive na mraz'],
    lako:['Pokrivači tla i malč umjesto velikog travnjaka','Grmovi koji ne traže orezivanje','Staza od šljunka s rubom'],
    suma:['Paprati, kukurijek i mahovina u sjeni','Prirodni kamen i staza od kamenih ploča','Nisko grmlje uz rub']};
+  B.push('Koliko mijenjamo: '+BOLD[c.bold||'srednje'][0].toLowerCase()+' – '+BOLD[c.bold||'srednje'][1]);
   if(c.how==='opis'&&c.desc)B.push('Tvoj opis: '+c.desc);else B.push(...(S[s]||S.nizo));
   const pl=plantSuggest(c.light,s).slice(0,4).map(p=>p[0].toLowerCase());if(pl.length)B.push(`Biljke za ${LIGHT[c.light][0].toLowerCase()}: ${pl.join(', ')}`);
   B.push(`Za oko ${A} m²: gredice oko ${Math.round(A*(s==='kamen'||s==='nord'?0.18:0.3))} m², staza ili šljunak oko ${Math.round(A*0.1)} m²`);
-  B.push('Kuća, zidovi i postojeće kamenje ostaju kakvi jesu');if(c.wish)B.push('Želim drugačije: '+c.wish);return B;}
+  B.push('Kuća, krovovi, ograde i susjedne zgrade ostaju kakvi jesu; nered (kante, bicikli, alat) se uklanja');if(c.wish)B.push('Želim drugačije: '+c.wish);return B;}
 const TIPS=['Slikaj s visine očiju, mobitel drži vodoravno','Neka se vidi cijelo dvorište i dio kuće','Po danu, bez jakog sunca u kameru','Bez auta i ljudi ispred, ako možeš'];
 function simpleWizard(v){
-  const st={step:1,file:null,url:null,c:{style:'nizo',how:'stil',desc:'',light:'polu',area:100,place:'',wish:''},loc:null,name:''};
+  const st={step:1,file:null,url:null,c:{style:'nizo',how:'stil',desc:'',light:'polu',area:100,place:'',wish:'',bold:'srednje'},loc:null,name:''};
   const steps=()=>`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=st.step?'on':''}"></i>`).join('')}</div>`;
   const nav=(next)=>`<div class="row" style="margin-top:14px"><button id="wb">${st.step===1?'Odustani':'Natrag'}</button>${next?`<button class="pri" id="wn" style="flex:1">${next}</button>`:''}</div>`;
   const pick=(cam)=>{const f=cam?$('#fileCam'):$('#fileImg');f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;toast('Pripremam fotografiju…');st.file=await shrink(file,2400);if(st.url)URL.revokeObjectURL(st.url);st.url=URL.createObjectURL(st.file);st.step=2;render();};f.click();};
@@ -112,7 +115,7 @@ function simpleWizard(v){
     if(st.step===1){h=`<div class="card">${steps()}<h2>1. Fotografija dvorišta</h2><ul class="muted" style="margin:6px 0 12px;padding-left:18px">${TIPS.map(t=>`<li>${t}</li>`).join('')}</ul>
       <button class="pri big" id="wcam">Slikaj</button><button class="big" id="wgal" style="margin-top:8px">Izaberi iz galerije</button>${nav('')}</div>`;}
     else if(st.step===2){h=`<div class="card">${steps()}<img src="${st.url}" alt="Tvoja fotografija" style="width:100%;border-radius:10px;margin-bottom:10px"><h2>2. Kako želiš da izgleda?</h2>${styleCards(st.c.how==='opis'?'opis':st.c.style)}
-      <div id="wdesc" style="margin-top:10px;${st.c.how==='opis'?'':'display:none'}"><label for="wd">Opiši dvorište koje želiš</label><textarea id="wd" placeholder="npr. puno kamena, malo trave, staza do ulaza, mjesto za roštilj">${esc(st.c.desc)}</textarea></div>${nav('Dalje')}</div>`;}
+      <div id="wdesc" style="margin-top:10px;${st.c.how==='opis'?'':'display:none'}"><label for="wd">Opiši dvorište koje želiš</label><textarea id="wd" placeholder="npr. puno kamena, malo trave, staza do ulaza, mjesto za roštilj">${esc(st.c.desc)}</textarea></div><h3>Koliko mijenjati?</h3>${boldBtns(st.c.bold)}${nav('Dalje')}</div>`;}
     else if(st.step===3){h=`<div class="card">${steps()}<h2>3. Uvjeti</h2><label for="wp">Mjesto (neobavezno)</label><input type="text" id="wp" value="${esc(st.c.place)}" placeholder="npr. Karlovac">${Loc.html('swl')}
       <h3>Koliko sunca dobije dvorište ljeti?</h3>${lightBtns(st.c.light)}
       <h3>Koliko je dvorište veliko?</h3><div class="row"><input type="number" id="wa" value="${st.c.area}" inputmode="decimal" style="max-width:140px"><span class="muted">m² (npr. 10 × 12 m = 120 m²)</span></div>${nav('Dalje')}</div>`;}
@@ -124,6 +127,7 @@ function simpleWizard(v){
     $('#wb').onclick=()=>{if(st.step===1)return route();st.step--;render();};
     if(st.step===1){$('#wcam').onclick=()=>pick(true);$('#wgal').onclick=()=>pick(false);}
     if(st.step===2){v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;if(k==='opis')st.c.how='opis';else{st.c.how='stil';st.c.style=k;}v.querySelectorAll('[data-st]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#wdesc').style.display=k==='opis'?'':'none';if(k==='opis')$('#wd').focus();});
+      v.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{st.c.bold=b.dataset.b;v.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
       $('#wd').oninput=e=>st.c.desc=e.target.value.trim();$('#wn').onclick=()=>{if(st.c.how==='opis'&&!st.c.desc)return toast('Napiši kratko kakvo dvorište želiš');st.step=3;render();};}
     if(st.step===3){Loc.bind('swl',$('#wp'),()=>st.loc,p=>st.loc=p);$('#wp').oninput=e=>st.c.place=e.target.value.trim();
       v.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{st.c.light=b.dataset.l;v.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
@@ -143,7 +147,7 @@ function simpleWizard(v){
 function simpleSettings(v){const c=CP.cfg;
   v.innerHTML=`<div class="card"><h2>Projekt</h2><label for="ss-n">Naziv</label><input type="text" id="ss-n" value="${esc(CP.name)}">
     <label for="ss-p" style="margin-top:8px">Mjesto</label><input type="text" id="ss-p" value="${esc(c.place)}">${Loc.html('ssl')}</div>
-   <div class="card"><h2>Stil</h2>${styleCards(c.how==='opis'?'opis':c.style)}<div id="ssd" style="margin-top:10px;${c.how==='opis'?'':'display:none'}"><label for="ss-d">Opis</label><textarea id="ss-d">${esc(c.desc)}</textarea></div></div>
+   <div class="card"><h2>Stil</h2>${styleCards(c.how==='opis'?'opis':c.style)}<div id="ssd" style="margin-top:10px;${c.how==='opis'?'':'display:none'}"><label for="ss-d">Opis</label><textarea id="ss-d">${esc(c.desc)}</textarea></div><h3>Koliko mijenjati?</h3>${boldBtns(c.bold)}</div>
    <div class="card"><h2>Uvjeti</h2><h3>Sunce ljeti</h3>${lightBtns(c.light)}<h3>Veličina dvorišta</h3><div class="row"><input type="number" id="ss-a" value="${c.area}" inputmode="decimal" style="max-width:140px"><span class="muted">m²</span></div>
     <label for="ss-w" style="margin-top:8px">Želim drugačije</label><textarea id="ss-w">${esc(c.wish)}</textarea>
     <p class="muted">Promjene vrijede za sljedeće slanje u Gemini.</p></div>
@@ -153,6 +157,7 @@ function simpleSettings(v){const c=CP.cfg;
   $('#ss-n').oninput=e=>{CP.name=e.target.value||'Projekt';$('#title').textContent=CP.name;sv();};$('#ss-p').oninput=e=>{c.place=e.target.value;sv();};
   Loc.bind('ssl',$('#ss-p'),()=>c.lat?{lat:c.lat,lon:c.lon}:null,p=>{c.lat=p.lat;c.lon=p.lon;sv();});
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;if(k==='opis')c.how='opis';else{c.how='stil';c.style=k;}v.querySelectorAll('[data-st]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#ssd').style.display=k==='opis'?'':'none';sv();});
+  v.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{c.bold=b.dataset.b;v.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sv();});
   $('#ss-d').oninput=e=>{c.desc=e.target.value.trim();sv();};$('#ss-w').oninput=e=>{c.wish=e.target.value.trim();sv();};
   $('#ss-a').onchange=e=>{const a=parseFloat(String(e.target.value).replace(',','.'));c.area=a>5?Math.round(a):c.area;sv();};
   v.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{c.light=b.dataset.l;v.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sv();});
@@ -175,7 +180,7 @@ function wizard(v){
     const L=parseFloat(String($('#w-hl').value).replace(',','.'))||10,W=parseFloat(String($('#w-hw').value).replace(',','.'))||8;CP.site.house=[[0,0],[L,0],[L,W],[0,W]];CP.site.door={x:0,y0:W/2-0.55,y1:W/2+0.55};
     CP.items=genProposal();await saveProject(true);NAV.view='proj';NAV.tab='slike';route();toast('Projekt napravljen. Dodaj prvu fotografiju.',3500);};
 }
-function fixProject(p){p.mode=p.mode||'pro';p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
+function fixProject(p){p.mode=p.mode||'pro';p.cfg=Object.assign({place:'',style:'nizo',light:'polu',facade:'',rules:'',dims:'',area:100,wish:'',desc:'',how:'stil',bold:'srednje'},p.cfg||{});p.site=Object.assign(defaultSite(),p.site||{});p.items=p.items||[];p.lv=Object.assign({wallH:1,night:false,view:'Iz zraka'},p.lv||{});p.photos=p.photos||[];p.works=p.works||[];p.checks=p.checks||[];p.nid=p.nid||500;return p;}
 
 /* ---------- uvoz / izvoz ---------- */
 $('#fileProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -231,8 +236,23 @@ function settingsView(v){
 function houseBox(){const H=CP.site.house;const xs=H.map(p=>p[0]),ys=H.map(p=>p[1]);return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};}
 
 /* ---------- slike i AI ---------- */
+function simplePrompt(c){const t=STYLES[c.style]||STYLES.nizo;
+  const shade=c.light==='sjena'?'Only shade-loving plants (ferns, hellebores, hostas, sedges, moss); no lavender or sun plants.':c.light==='polu'?'Plants for part shade.':'Plants for full sun.';
+  const B={malo:'Light touch: keep the existing paving and lawn as they are; add planting beds along the edges, a few accents and garden lighting.',
+   srednje:'Medium change: keep the main paved area, but redesign everything else: new planting beds with clear shapes, a path, clean edging, one feature tree and garden lighting.',
+   novo:'Full redesign: everything on the ground may change (paving, lawn, beds, paths). Create a complete new garden layout with a clear structure, a small seating area, planting and lighting.'};
+  return ['Redesign the garden in THIS exact photo the way a professional landscape architect would, and show the finished garden as a realistic photograph.',
+   'Keep the camera position, perspective and framing the same. Do not crop or zoom.',
+   'Keep the house, roofs, walls, fences, neighbouring buildings and large existing trees exactly as they are.',
+   B[c.bold]||B.srednje,
+   c.how==='opis'&&c.desc?`The owner describes the garden they want (in Croatian): "${c.desc}".`:`Style: ${t.en}. Design elements: ${t.pl}.`,
+   `${shade} Plants in full growth in late spring, lush but realistic and hardy for ${c.place?c.place+', ':''}continental Croatia (winters down to -15 °C). No invasive species. Nothing tall in front of windows.`,
+   c.wish?`Owner's extra wishes (in Croatian): "${c.wish}".`:'',
+   'Remove clutter: bins, bikes, hoses, tools, building materials, cars and people.',
+   'Pleasant soft daylight. Photorealistic, high detail, like a photo from a garden magazine. No text or labels.'].filter(Boolean).join('\n\n');}
 function buildPrompt(ph,cfg){
-  const c=cfg||CP.cfg;const shade=c.light==='sjena'?'Only shade-loving plants (ferns, hellebores, cranesbill, sedges, moss); no lavender or sun plants.':c.light==='polu'?'Plants for part shade.':'Plants for full sun.';
+  if(cfg||(CP&&CP.mode==='simple'))return simplePrompt(cfg||CP.cfg);
+  const c=CP.cfg;const shade=c.light==='sjena'?'Only shade-loving plants (ferns, hellebores, cranesbill, sedges, moss); no lavender or sun plants.':c.light==='polu'?'Plants for part shade.':'Plants for full sun.';
   return [`Edit THIS exact photo into a finished, landscaped version${ph.label?` (${ph.label})`:''}. Keep the camera position, perspective, framing and image size exactly the same, so it overlays the original pixel for pixel. Do not crop or zoom.`,
    `Do not move, remove, resize or add any wall, boulder, rock or part of the building. The house keeps exactly its shape, roof, window and door positions.`,
    `Remove all construction mess: scaffolding, ladders, building materials, foil, hoses, tools, cars and people.`,

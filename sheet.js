@@ -19,9 +19,9 @@ lines(){const L=[];const add=(key,q,note)=>{if(q>0)L.push({key,q,note});};let pl
   return Object.values(m).map(x=>{const p=PRICES[x.key];return Object.assign(x,{n:p.n,u:p.u,od:x.q*p.od,do:x.q*p.do,src:p.src});});},
 simpleLines(){const c=CP.cfg,A=Math.max(10,+c.area||100),st=c.style,L=[],r1=x=>Math.round(x*10)/10;
   const add=(key,q,note)=>{if(q>0){const p=PRICES[key];L.push({key,q,notes:note?[note]:[],n:p.n,u:p.u,od:q*p.od,do:q*p.do,src:p.src});}};
-  const bed=st==='kamen'||st==='nord'?0.18:st==='lako'?0.2:0.3;
+  const k={malo:0.6,srednje:1,novo:1.6}[c.bold]||1;const bed=(st==='kamen'||st==='nord'?0.18:st==='lako'?0.2:0.3)*k;
   add('priprema',r1(A*bed),'gredice');add('trajnica',Math.round(A*bed*6),'oko 6 po m²');add('zemlja',r1(A*bed*0.15),'15 cm u gredicama');
-  add('staza',r1(A*(st==='mod'?0.15:0.1)),'staza ili šljunčana površina');
+  if(c.bold!=='malo')add('staza',r1(A*(st==='mod'?0.15:0.1)*(c.bold==='novo'?2.5:1)),c.bold==='novo'?'nove staze i mjesto za sjedenje':'staza ili šljunčana površina');
   add('grm',Math.max(2,Math.round(A/15)));add('stablo',Math.max(1,Math.round(A/80)));
   add('blok',Math.round(A/(st==='kamen'?20:st==='nord'||st==='suma'?40:80)),'ukrasni kamen');
   if(st==='mod'||st==='nord')add('corten',r1(Math.sqrt(A)*2),'rub gredica');
