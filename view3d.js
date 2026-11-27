@@ -123,7 +123,7 @@ function panel3d(){const p=R3.panel,s=CP.site,L=levels();
     const sz3=k=>{const o=CP.items.find(i=>i.id===R3.sel);if(!o)return;Plan.push();scaleItem(o,k);saveProject();R3.scene=build();R3.dirty=true;};$('#s3m').onclick=()=>sz3(1/1.15);$('#s3p').onclick=()=>sz3(1.15);}
   $('#nt').onclick=()=>{CP.lv.night=!CP.lv.night;saveProject();R3.scene=build();R3.dirty=true;panel3d();};$('#bk').onclick=close;
   const wh=$('#k-wh');if(wh)wh.onchange=()=>{const v=parseFloat(String(wh.value).replace(',','.'));if(isFinite(v)){CP.lv.wallH=v;saveProject();R3.scene=build();R3.dirty=true;panel3d();}};
-  $('#sv').onclick=()=>{R3.renderer.render(R3.scene,R3.cam);R3.cv.toBlob(b=>shareOrSave(b,(CP.name+'_3D_'+(CP.lv.view||'pogled')).replace(/\s+/g,'_')+'.png','image/png'),'image/png');};}
+  $('#sv').onclick=()=>{R3.renderer.render(R3.scene,R3.cam);R3.cv.toBlob(b=>saveToProject(b,'3D · '+(CP.lv.view||'pogled'),'3d'),'image/jpeg',0.92);};}
 window.V3={open,close,active:()=>!!(R3&&R3.on),rebuild:()=>{if(R3&&R3.on){R3.scene=build();R3.dirty=true;}},snapshot:async(view,w,h)=>{/* za list: slika iz zadanog pogleda */
   const st=document.createElement('div');st.style.cssText=`position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px`;document.body.appendChild(st);st.innerHTML='<svg></svg>';
   const cv=document.createElement('canvas');st.appendChild(cv);const renderer=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h,false);renderer.shadowMap.enabled=true;renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;

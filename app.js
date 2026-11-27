@@ -256,6 +256,11 @@ function simplePrompt(c){const t=STYLES[c.style]||STYLES.nizo;
    'Remove clutter: bins, bikes, hoses, tools, building materials, cars and people.',
    'Pleasant soft daylight. Photorealistic, high detail, like a photo from a garden magazine. No text or labels.'].filter(Boolean).join('\n\n');}
 function buildPrompt(ph,cfg){
+  if(ph&&ph.kind==='3d'){const c=CP.cfg;return ['This is a simple low-poly 3D model render of a planned garden and house. Turn it into a realistic photograph of the finished garden.',
+   'Keep exactly the same camera, perspective and framing, and exactly the same layout: house shape and roof, stone walls, rocks, stairs (position, direction and number of steps), paths, trees and plant groups stay where they are.',
+   'Replace the simple shapes with real materials: natural limestone boulders and dry-stone walls, real plants in late spring, gravel and stone paths, realistic light and shadows.',
+   `Style: ${(STYLES[c.style]||STYLES.nizo).en}.`,c.facade?`Facade: ${c.facade}`:'','No text or labels.'].filter(Boolean).join('\n\n');}
+  if(ph&&ph.kind==='plan')return 'Redraw this garden site plan as a clean, attractive landscape architect\'s colour plan (top view). Keep every element exactly where it is, with the same shapes and sizes. Keep the labels readable. No new elements.';
   if(cfg||(CP&&CP.mode==='simple'))return simplePrompt(cfg||CP.cfg);
   const c=CP.cfg;const shade=c.light==='sjena'?'Only shade-loving plants (ferns, hellebores, cranesbill, sedges, moss); no lavender or sun plants.':c.light==='polu'?'Plants for part shade.':'Plants for full sun.';
   return [`Edit THIS exact photo into a finished, landscaped version${ph.label?` (${ph.label})`:''}. Keep the camera position, perspective, framing and image size exactly the same, so it overlays the original pixel for pixel. Do not crop or zoom.`,
@@ -273,7 +278,7 @@ async function photosView(v){
   if(!CP.photos.length) h+=`<p class="muted">Još nema fotografija.</p>`;
   CP.photos.forEach((ph,i)=>{h+=`<div class="card" data-ph="${i}"><div class="row" style="justify-content:space-between"><input type="text" value="${esc(ph.label||'')}" placeholder="Naziv (npr. Pogled od terase)" data-lab="${i}" style="flex:1;min-width:160px"><button class="icon warn" data-delph="${i}" aria-label="Obriši fotografiju">✕</button></div>
     <div class="phgrid" style="margin-top:10px"><div><div class="pair" id="pair${i}"></div><input type="range" min="0" max="100" value="50" data-cmp="${i}" aria-label="Usporedba prije i poslije" style="margin-top:6px;${ph.ai?'':'display:none'}"></div>
-    <div><p class="muted" style="margin:0 0 6px">${stepTxt(ph)}</p><div class="row"><button class="${!ph.sent&&!ph.ai?'pri':''}" data-gem="${i}">1 · Pošalji u Gemini</button><button class="${(ph.sent||ph.ai)&&!ph.ai?'pri':''}" data-res="${i}">2 · Učitaj rezultat</button><button data-cp="${i}">Kopiraj upit</button></div>
+    <div><p class="muted" style="margin:0 0 6px">${stepTxt(ph)}</p><div class="row"><button class="${!ph.sent&&!ph.ai?'pri':''}" data-gem="${i}">1 · Pošalji u Gemini</button><button class="${(ph.sent||ph.ai)&&!ph.ai?'pri':''}" data-res="${i}">2 · Učitaj rezultat</button><button data-cp="${i}">Kopiraj upit</button><button data-sh="${i}">Podijeli</button></div>
      <details style="margin-top:8px"><summary class="muted">Upit za Gemini (možeš ga urediti)</summary><textarea data-pr="${i}" style="min-height:160px;margin-top:6px">${esc(ph.prompt||buildPrompt(ph))}</textarea><button data-prr="${i}" style="margin-top:6px">Vrati automatski upit</button></details></div>
      ${ph.ai?`<details class="lockw" data-lk="${i}"${ph.comp?'':' open'}><summary>Zaključaj dijelove s fotografije (kuća, zid, stijena)${ph.comp?' – složeno ✓':''}</summary><div id="lock${i}"></div></details>`:''}</div></div>`;});
   v.innerHTML=h;
@@ -285,6 +290,7 @@ async function photosView(v){
   v.querySelectorAll('[data-delph]').forEach(e=>e.onclick=async()=>{const i=+e.dataset.delph;if(!confirm('Obrisati ovu fotografiju i njen prijedlog?'))return;const ph=CP.photos[i];for(const k of ['orig','ai','comp','mask'])if(ph[k])await DB.del('blobs',ph[k]);CP.photos.splice(i,1);await saveProject(true);photosView(v);});
   v.querySelectorAll('[data-pr]').forEach(e=>e.oninput=()=>{CP.photos[+e.dataset.pr].prompt=e.value;saveProject();});
   v.querySelectorAll('[data-prr]').forEach(e=>e.onclick=()=>{const i=+e.dataset.prr;delete CP.photos[i].prompt;v.querySelector(`[data-pr="${i}"]`).value=buildPrompt(CP.photos[i]);saveProject();});
+  v.querySelectorAll('[data-sh]').forEach(e=>e.onclick=async()=>{const ph=CP.photos[+e.dataset.sh];const k=ph.comp||ph.ai||ph.orig;const b=await getBlob(k);shareOrSave(b,(CP.name+'_'+(ph.label||'slika')).replace(/[^\wčćšđžČĆŠĐŽ-]+/g,'_')+(b.type==='image/png'?'.png':'.jpg'),b.type||'image/jpeg');});
   v.querySelectorAll('[data-cp]').forEach(e=>e.onclick=async()=>{const i=+e.dataset.cp;try{await navigator.clipboard.writeText(promptOf(i));toast('Upit kopiran');}catch(err){toast('Kopiranje nije dopušteno – otvori „Upit za Gemini” i kopiraj ručno');}});
   v.querySelectorAll('[data-gem]').forEach(e=>e.onclick=()=>sendGemini(+e.dataset.gem));
   v.querySelectorAll('[data-res]').forEach(e=>e.onclick=()=>{const i=+e.dataset.res;const f=$('#fileImg');f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;toast('Učitavam i poravnavam…',6000);
@@ -315,7 +321,8 @@ async function simplePhotos(v){const c=CP.cfg;
     await saveProject(true);simplePhotos(v);toast('Gotovo. Pogledaj Trošak i Podijeli.',4000);};f.click();});
   v.querySelectorAll('[data-cmp]').forEach(e=>e.oninput=()=>{const b=document.querySelector(`#pair${e.dataset.cmp} .before`);if(b)b.style.clipPath=`inset(0 ${100-e.value}% 0 0)`;});
 }
-function stepTxt(ph){if(ph.comp)return '✓ Gotovo – prijedlog je zaključan. Možeš na tlocrt ili na list.';if(ph.ai)return 'Korak 3: prstom oboji kuću, zid i stijenu (što mora ostati s fotografije) pa stisni „Složi”.';if(ph.sent)return 'Korak 2: kad Gemini napravi sliku, spremi je i stisni „Učitaj rezultat”.';return 'Korak 1: pošalji fotografiju u Gemini – upit je već složen i kopiran.';}
+async function saveToProject(blob,label,kind){CP.photos.push({id:uid(),label,kind,orig:await putBlob(blob),ai:null,comp:null,mask:null,al:{dx:0,dy:0,sc:0}});await saveProject(true);toast('Spremljeno u Slike: „'+label+'”. Odande je možeš podijeliti ili poslati u Gemini.',4500);}
+function stepTxt(ph){if(ph.kind==='3d'&&!ph.ai)return 'Slika iz 3D makete. „Pošalji u Gemini” pretvara je u realističan prikaz istog rasporeda.';if(ph.kind==='plan'&&!ph.ai)return 'Slika tlocrta. Možeš je podijeliti ili poslati u Gemini za uredan crtež.';if(ph.comp)return '✓ Gotovo – prijedlog je zaključan. Možeš na tlocrt ili na list.';if(ph.ai)return 'Korak 3: prstom oboji kuću, zid i stijenu (što mora ostati s fotografije) pa stisni „Složi”.';if(ph.sent)return 'Korak 2: kad Gemini napravi sliku, spremi je i stisni „Učitaj rezultat”.';return 'Korak 1: pošalji fotografiju u Gemini – upit je već složen i kopiran.';}
 const promptOf=i=>CP.photos[i].prompt||buildPrompt(CP.photos[i]);
 async function renderPair(i){const ph=CP.photos[i],el=$('#pair'+i);if(!el)return;const o=await blobURL(ph.orig),a=await blobURL(ph.comp||ph.ai);
   el.innerHTML=a?`<img src="${a}" alt="Prijedlog"><div class="before" style="clip-path:inset(0 50% 0 0)"><img src="${o}" alt="Sada"></div><span class="lab" style="left:8px">sada</span><span class="lab" style="right:8px">${ph.comp?'prijedlog (zaključano)':'prijedlog'}</span>`:`<img src="${o}" alt="Fotografija">`;}
