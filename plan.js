@@ -116,11 +116,11 @@ panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.
   if(qb)qb.innerHTML=`<div class="qbar"><span class="qn">${NAME[o.t]} <b id="rotv">${Math.round(o.rot||0)}°</b></span><button id="rl" aria-label="Zakreni ulijevo 15°">↺</button><input type="range" id="k-rot" aria-label="Zakret" min="-180" max="180" step="1" value="${Math.round(o.rot||0)}"><button id="rr" aria-label="Zakreni udesno 15°">↻</button><button class="pri" id="done">Gotovo</button></div>`;
   p.innerHTML=`<h2>${NAME[o.t]}</h2>${f}
    <div class="row" style="margin-top:8px"><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button></div>`;
-  const bind=(id,key,isNum)=>{const e=$('#'+id);if(!e)return;e.onfocus=()=>this.push();e.oninput=e.onchange=()=>{const v=isNum?parseFloat(String(e.value).replace(',','.')):e.value;if(isNum&&!isFinite(v))return;o[key]=v;saveProject();this.drawSvg();const sc=$('#scalc');if(sc&&o.t==='stairs')sc.innerHTML=this.calcHtml(o);};};
+  const bind=(id,key,isNum)=>{const e=$('#'+id);if(!e)return;e.onfocus=()=>this.push();e.oninput=e.onchange=()=>{const v=isNum?parseFloat(String(e.value).replace(',','.')):e.value;if(isNum&&!isFinite(v))return;o[key]=v;saveProject();this.drawSvg();if(window.V3&&V3.active())V3.rebuild();const sc=$('#scalc');if(sc&&o.t==='stairs')sc.innerHTML=this.calcHtml(o);};};
   bind('k-kind','kind');bind('k-H','H',1);bind('k-W','W',1);bind('k-L','L',1);bind('k-w','w',1);bind('k-h','h',1);bind('k-sp','sp');
-  const r=$('#k-rot');r.onpointerdown=()=>this.push();r.oninput=()=>{o.rot=+r.value;$('#rotv').textContent=o.rot+'°';saveProject();this.drawSvg();};
+  const r3=()=>{if(window.V3&&V3.active())V3.rebuild();};const r=$('#k-rot');r.onpointerdown=()=>this.push();r.oninput=()=>{o.rot=+r.value;$('#rotv').textContent=o.rot+'°';saveProject();this.drawSvg();r3();};
   const nr=a=>((a+540)%360)-180;
-  const st=d=>{this.push();o.rot=nr((o.rot||0)+d);saveProject();this.drawSvg();r.value=Math.round(o.rot);$('#rotv').textContent=Math.round(o.rot)+'°';};$('#rl').onclick=()=>st(15);$('#rr').onclick=()=>st(-15);
+  const st=d=>{this.push();o.rot=nr((o.rot||0)+d);saveProject();this.drawSvg();r3();r.value=Math.round(o.rot);$('#rotv').textContent=Math.round(o.rot)+'°';};$('#rl').onclick=()=>st(15);$('#rr').onclick=()=>st(-15);
   $('#dup').onclick=()=>{this.push();const c=JSON.parse(JSON.stringify(o));c.id=++CP.nid;c.x+=0.8;c.y-=0.8;CP.items.push(c);this.sel=c.id;saveProject();this.render();};
   $('#del').onclick=()=>{this.push();CP.items=CP.items.filter(x=>x!==o);this.sel=null;saveProject();this.render();};
   $('#done').onclick=()=>{this.sel=null;this.render();};
