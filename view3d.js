@@ -48,7 +48,7 @@ function build(){
   if(s.terrace)sc.add(prism(s.terrace,0,0.12,mat(0xc9c6bd)));
   if(s.berm)sc.add(prism(s.berm.pts,Math.min(L.R,0),s.berm.h!=null?s.berm.h:H+0.6,mG));
   (s.skylights||[]).forEach(k=>{const top=k.top||H+0.95;sc.add(box(k.x-k.w/2,k.x+k.w/2,k.y-k.h/2,k.y+k.h/2,H,top,mat(0x6f7273)));sc.add(box(k.x-k.w/2+0.1,k.x+k.w/2-0.1,k.y-k.h/2+0.1,k.y+k.h/2-0.1,top,top+0.04,mat(0x2a3a44,{roughness:0.1,metalness:0.5})));});
-  const mW=mat(0xb98a52,{roughness:0.8}),mGl=mat(0x1d2426,{roughness:0.08,metalness:0.6}),mD=mat(0x1a1c1d,{roughness:0.5});
+  const mW=mat(0xb98a52,{roughness:0.8}),mGl=mat(0x5d7385,{roughness:0.12,metalness:0.15}),mD=mat(0x1a1c1d,{roughness:0.5});
   const along=(ei,a,bb,h0,h1,m)=>{const p=Hs[ei],q=Hs[(ei+1)%Hs.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);const ux=(q[0]-p[0])/l,uy=(q[1]-p[1])/l,nx=uy,ny=-ux;const w=bb-a;if(w<=0.02)return;
     const me=new T.Mesh(new T.BoxGeometry(w,h1-h0,0.06),m);const mx=p[0]+ux*(a+bb)/2+nx*0.04,my=p[1]+uy*(a+bb)/2+ny*0.04;me.position.copy(V(mx,(h0+h1)/2,my));me.rotation.y=Math.atan2(uy,ux);sc.add(me);};
   let fac=s.facade;if(!fac){const l=Math.hypot(Hs[1][0]-Hs[0][0],Hs[1][1]-Hs[0][1]);fac=[];for(let a=0.3;a<l-0.3;a+=2.6){fac.push(['w',a,Math.min(l-0.3,a+1.5)]);if(a+2.6<l-0.3)fac.push(['g',a+1.5,a+2.6]);}}
@@ -87,8 +87,8 @@ function setPreset(n){const p=presets()[n];if(!p)return;const L=levels();const b
 function walkPts(){const s=CP.site,L=levels(),P=presets(),pts=[],E=1.65;const add=(x,y)=>pts.push(V(x,levelAt(x,y,L)+E,y));
   const u=P['Ulaz'];if(u)pts.push(V(u.p[0],(u.lvl==='R'?L.R:u.lvl==='P'?L.P:0)+E,u.p[1]));
   const st=CP.items.find(o=>o.t==='stairs');
-  if(st){const a=(st.rot||0)*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),base=itemBase(st,L),t=stairTop(st);pts.push(V(st.x-ux*1.3,base+E,st.y-uy*1.3));pts.push(V(t[0]+ux*1.0,base+(+st.H||1)+E,t[1]+uy*1.0));}
-  const hb=houseBox();if(s.door)add(s.door.x-1.3,(s.door.y0+s.door.y1)/2);
+  if(st){const a=(st.rot||0)*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),base=itemBase(st,L),t=stairTop(st);pts.push(V(st.x-ux*1.3,base+E,st.y-uy*1.3));const tp=[t[0]+ux*0.6,t[1]+uy*0.6],inH=inPoly(tp[0],tp[1],s.house);pts.push(V(inH?t[0]:tp[0],base+(+st.H||1)+E,inH?t[1]:tp[1]));}
+  const hb=houseBox();if(s.door){const dx=s.door.x-1.3,dy=(s.door.y0+s.door.y1)/2,l=pts[pts.length-1];if(!l||Math.hypot(l.x-dx,-l.z-dy)>1.5)add(dx,dy);}
   add(hb.x-0.8,hb.y-1.5);add(hb.x+hb.w*0.45,hb.y-1.9);
   if(s.terrace){const n=s.terrace.length,cx=s.terrace.reduce((a,p)=>a+p[0],0)/n,cy=s.terrace.reduce((a,p)=>a+p[1],0)/n;add(cx-1.5,cy-0.5);add(cx+1.2,cy+0.4);}else add(hb.x+hb.w+1.5,hb.y-1.2);
   if(!u&&!st){pts.length=0;const cx=hb.x+hb.w/2,cy=hb.y+hb.h/2,r=Math.max(hb.w,hb.h)*0.9;for(let i=0;i<=10;i++){const a=-Math.PI/2+i/10*Math.PI*1.6;pts.push(V(cx+Math.cos(a)*r,E+0.8,cy+Math.sin(a)*r));}}
