@@ -36,10 +36,11 @@ function newProject(name,mode){return {id:'p'+uid(),name:name||'Novi projekt',mo
 /* ---------- navigacija ---------- */
 const NAV={view:'home',tab:'slike'};
 function setHeader(title,back,btns){$('#title').textContent=title;$('#back').style.display=back?'':'none';$('#hbtns').innerHTML=btns||'';}
-$('#back').onclick=()=>{if(window.V3&&V3.active())V3.close();saveProject(true);NAV.view='home';CP=null;route();};
+$('#back').onclick=()=>{if(NAV.view==='majstor'){if(Majstor.back())return;NAV.view='home';return route();}if(window.V3&&V3.active())V3.close();saveProject(true);NAV.view='home';CP=null;route();};
 document.querySelectorAll('#tabs [data-t]').forEach(b=>b.onclick=()=>{if(window.V3&&V3.active())V3.close();NAV.tab=b.dataset.t;route();});
 async function route(){
   const v=$('#view');$('#main').scrollTop=0;
+  if(NAV.view==='majstor'){$('#tabs').style.display='none';return Majstor.open();}
   if(NAV.view==='home'||!CP){$('#tabs').style.display='none';return homeView(v);}
   const S=CP.mode==='simple';if(S&&NAV.tab==='tlocrt')NAV.tab='slike';
   $('#tabs').style.display='';document.querySelectorAll('#tabs [data-t]').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.t===NAV.tab));b.style.display=S&&(b.dataset.t==='tlocrt'||b.dataset.t==='postavke')?'none':'';});
@@ -62,13 +63,15 @@ async function homeView(v){
    <button class="pri big" id="snap" style="margin-top:12px">Slikaj dvorište</button>
    <button class="lnk" id="np">Profesionalni projekt (tlocrt, 3D, točne mjere)</button></div>
    <div class="card soon"><div class="mod">${ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<div><h2 style="margin:0">Kuća i unutra <span class="tag">uskoro</span></h2><p class="muted" style="margin:2px 0 0">Do tada 3D i skeniranje radi u Planner 5D, a slike i tlocrt dodaj u projekt.</p></div></div></div>
-   <div class="card soon"><div class="mod">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}<div><h2 style="margin:0">Majstor i dokumenti <span class="tag">uskoro</span></h2><p class="muted" style="margin:2px 0 0">Popravci u kući korak po korak, jamstva, upute i računi.</p></div></div></div>`;
+   <div class="card"><div class="mod">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}<div style="flex:1"><h2 style="margin:0">Majstor <span class="tag">novo</span></h2><p class="muted" style="margin:2px 0 0">Popravci u kući korak po korak, kalkulatori i rječnik. Dokumenti uskoro.</p></div></div>
+   <button class="pri big" id="mj" style="margin-top:12px">Što se pokvarilo?</button></div>`;
   if(ps.length)h+=`<h3>Moji projekti</h3>`;
   for(const p of ps){const cov=p.photos&&p.photos[0]?await blobURL(p.photos[0].comp||p.photos[0].ai||p.photos[0].orig):null;
     h+=`<div class="card proj" data-p="${p.id}">${cov?`<img src="${cov}" alt="">`:'<div class="ph"></div>'}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b> <span class="tag">${p.mode==='simple'?'jednostavno':'profesionalno'}</span><div class="muted">${p.photos.length} fotografija · ${new Date(p.updated).toLocaleDateString('hr-HR')}</div></div><span aria-hidden="true">›</span></div>`;}
   h+=`<div class="row" style="justify-content:center;margin-top:6px"><button id="ip">Uvezi projekt iz datoteke</button></div>
    <p class="muted" style="text-align:center;margin-top:14px">Za instalaciju: u Chromeu izbornik ⋮ → „Dodaj na početni zaslon”.</p>`;
   v.innerHTML=h;
+  $('#mj').onclick=()=>Majstor.open();
   $('#snap').onclick=()=>simpleWizard(v);
   $('#np').onclick=()=>wizard(v);
   $('#ip').onclick=()=>$('#fileProj').click();
