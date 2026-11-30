@@ -63,7 +63,7 @@ async function homeView(v){
    <button class="pri big" id="snap" style="margin-top:12px">Slikaj dvorište</button>
    <button class="lnk" id="np">Profesionalni projekt (tlocrt, 3D, točne mjere)</button></div>
    <div class="card soon"><div class="mod">${ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<div><h2 style="margin:0">Kuća i unutra <span class="tag">uskoro</span></h2><p class="muted" style="margin:2px 0 0">Do tada 3D i skeniranje radi u Planner 5D, a slike i tlocrt dodaj u projekt.</p></div></div></div>
-   <div class="card"><div class="mod">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}<div style="flex:1"><h2 style="margin:0">Majstor <span class="tag">novo</span></h2><p class="muted" style="margin:2px 0 0">Popravci u kući korak po korak, kalkulatori i rječnik. Dokumenti uskoro.</p></div></div>
+   <div class="card"><div class="mod">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}<div style="flex:1"><h2 style="margin:0">Majstor <span class="tag">novo</span></h2><p class="muted" style="margin:2px 0 0">Popravci korak po korak, kalkulatori, rječnik i Moja kuća (dokumenti, radovi, podsjetnici).</p></div></div>
    <button class="pri big" id="mj" style="margin-top:12px">Što se pokvarilo?</button></div>`;
   if(ps.length)h+=`<h3>Moji projekti</h3>`;
   for(const p of ps){const cov=p.photos&&p.photos[0]?await blobURL(p.photos[0].comp||p.photos[0].ai||p.photos[0].orig):null;

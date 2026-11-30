@@ -4,7 +4,7 @@ Web aplikacija (PWA) za uređenje dvorišta: fotografije i AI prijedlog (preko G
 
 Sve se sprema samo na uređaju (IndexedDB). Projekti se prenose datotekom (Izvezi / Uvezi projekt).
 
-Modul Majstor (v0.1): 10 vodiča za kućne popravke, kartica „Osjetiš plin?”, 4 kalkulatora (boja, pločice, fuga, silikon), rječnik majstorskih izraza.
+Modul Majstor (v0.2): 20 vodiča za kućne popravke, kartica „Osjetiš plin?”, 4 kalkulatora (boja, pločice, fuga, silikon), rječnik majstorskih izraza, Moja kuća (podaci o kući, dokumenti po mapama, obavljeni radovi, sezonski podsjetnici, sigurnosna kopija).
 
 Autor: MS Forge. Kod ne sadrži podatke ni crteže stvarnih projekata.
 Koristi three.js (MIT).
