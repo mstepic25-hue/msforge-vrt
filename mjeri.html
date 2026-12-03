@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2F5D45"><link rel="manifest" href="manifest.webmanifest">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Izmjeri zid</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Alat na jednom stupcu: status AR-a → veliki gumb → popis mjerenja s provjerom metrom. Boje iz MS Forge Dom. */
+:root{
+  --bg:#F3F4F1; --card:#FFFFFF; --ink:#1B1F1C; --muted:#5B635D; --line:#DDE1DB;
+  --moss:#2F5D45; --mossl:#E3ECE5; --cor:#A9471F; --corl:#F6E5DC; --ok:#2F7A4B; --warn:#9A6B00;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-head:"Space Grotesk","Inter",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141815; --card:#1D221E; --ink:#E8ECE8; --muted:#A3ACA5; --line:#2E3630;
+  --moss:#7FB894; --mossl:#24352A; --cor:#E08A62; --corl:#3A261D; --ok:#7FC79A; --warn:#E0B44F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141815; --card:#1D221E; --ink:#E8ECE8; --muted:#A3ACA5; --line:#2E3630;
+  --moss:#7FB894; --mossl:#24352A; --cor:#E08A62; --corl:#3A261D; --ok:#7FC79A; --warn:#E0B44F; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--f-head);font-size:1.6rem;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--f-head);font-size:1.05rem;margin:0}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.status{display:flex;gap:10px;align-items:flex-start}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none;background:var(--muted)}
+.dot.ok{background:var(--ok)} .dot.no{background:var(--cor)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
+button.primary{background:var(--moss);border-color:var(--moss);color:var(--bg);font-weight:600;font-size:1.05rem;min-height:54px}
+button.primary:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+ol.steps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.list{display:flex;flex-direction:column;gap:10px}
+.m{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.m .len{font-family:var(--f-num);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.m .meta{font-size:.8rem;color:var(--muted)}
+.m .chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.m input{width:7.5em;font:inherit;font-family:var(--f-num);padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pill{font-size:.78rem;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.ok{background:var(--mossl);color:var(--ok)} .pill.bad{background:var(--corl);color:var(--cor)}
+.del{min-height:36px;padding:4px 10px;font-size:.85rem;color:var(--muted)}
+.empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+.manual{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.manual input{width:8em;font:inherit;font-family:var(--f-num);padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+details summary{cursor:pointer;font-weight:600}
+/* AR sloj (DOM overlay) – uvijek tamno preko kamere */
+#ov{position:fixed;inset:0;z-index:20;display:none;color:#fff;font-family:var(--f-body);pointer-events:none}
+#ov.on{display:block}
+#ov.demo{background:linear-gradient(170deg,#6f7a72 0%,#8a8f86 45%,#b7ab93 46%,#a89c84 100%)}
+#ov .top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(#000a,#0000);text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
+#ov .cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0008}
+#ov .cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#fff;border-radius:50%}
+#ov .live{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font-family:var(--f-num);font-size:1.7rem;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap}
+#ov .bar{position:absolute;left:0;right:0;bottom:0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(#0000,#000b);display:flex;gap:10px;justify-content:center;align-items:center;pointer-events:auto}
+#ov .bar button{background:#0009;color:#fff;border-color:#fff6}
+#ov .bar .add{width:78px;height:78px;border-radius:50%;background:#fff;color:#1B1F1C;font-size:2rem;font-weight:700;border:4px solid #2F5D45}
+#ov .bar .add:disabled{opacity:.4}
+#ov .demoMark{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 56px);background:#A9471F;color:#fff;font-size:.75rem;padding:3px 8px;border-radius:6px}
+@media (prefers-reduced-motion:no-preference){#ov .cross{transition:transform .15s}}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <span class="eyebrow">MS Forge Dom · Mjerenje sobe · K1</span>
+    <h1>Izmjeri zid s dva dodira</h1>
+    <p class="muted">Kamera mobitela prepozna pod. Dodirneš jedan kut zida, pa drugi, i dobiješ duljinu. Ovo je prvi korak prema mjerenju cijele sobe.</p>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <div class="status"><span class="dot" id="sDot"></span>
+      <div style="min-width:0"><strong id="sTitle">Provjeravam AR…</strong>
+      <p class="muted" id="sText" style="font-size:.9rem"></p></div>
+    </div>
+    <button class="primary" id="btnAR" disabled>Pokreni AR mjerenje</button>
+    <button id="btnDemo">Pogledaj kako izgleda (vježba bez kamere)</button>
+  </section>
+
+  <section class="card">
+    <h2>Kako mjeriti</h2>
+    <ol class="steps">
+      <li>Upali svjetlo. Polako pomiči mobitel lijevo-desno prema podu dok se ne pojavi bijeli krug.</li>
+      <li>Krug stavi točno u kut gdje se pod i zid spajaju i dodirni <b>+</b>.</li>
+      <li>Hodaj do drugog kuta istog zida, mobitel stalno usmjeren prema podu, i opet <b>+</b>.</li>
+      <li>Duljina se sprema dolje. Upiši mjeru s metra da vidimo koliko AR griješi.</li>
+    </ol>
+    <p class="muted" style="font-size:.85rem">Lošije radi na sjajnim, bijelim podovima bez uzorka, uz ogledala i u mraku.</p>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2>Izmjereno</h2>
+      <div class="row" style="flex:0 1 auto">
+        <button id="btnCopy" style="min-height:38px;padding:6px 12px;font-size:.9rem">Kopiraj rezultate</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="muted" id="avg" style="font-size:.88rem"></p>
+    <details>
+      <summary>Bez AR-a: upiši mjeru s metra</summary>
+      <div class="manual" style="margin-top:8px">
+        <label for="manLen">Duljina (m)</label>
+        <input id="manLen" inputmode="decimal" placeholder="npr. 3,20">
+        <button id="btnMan">Dodaj</button>
+      </div>
+    </details>
+  </section>
+
+  <p class="muted" style="font-size:.8rem">Mjere ostaju samo na ovom uređaju. Točnost AR-a je oko nekoliko centimetara po zidu: dovoljno za dizajn i okvirne količine, za rezanje pločica uvijek provjeri metrom.</p>
+</div>
+
+<div id="ov" role="dialog" aria-label="AR mjerenje">
+  <div class="top" id="ovMsg">Polako pomiči mobitel prema podu…</div>
+  <div class="cross" id="ovCross"></div>
+  <div class="live" id="ovLive"></div>
+  <div class="bar" id="ovBar">
+    <button id="ovUndo">Poništi</button>
+    <button class="add" id="ovAdd" aria-label="Dodaj točku">+</button>
+    <button id="ovEnd">Gotovo</button>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='msf_mjeri_k1';
+let items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){items=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+const fmtM=v=>v.toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+const fmtCm=v=>Math.round(v*100).toLocaleString('hr-HR')+' cm';
+const parseNum=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:null};
+
+function render(){
+  const list=$('list'); list.textContent='';
+  if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='Još nema mjerenja. Pokreni AR ili isprobaj vježbu.';list.appendChild(p)}
+  items.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='m';
+    const a=document.createElement('div');
+    const len=document.createElement('div');len.className='len';len.textContent=fmtM(it.len);
+    const meta=document.createElement('div');meta.className='meta';
+    meta.textContent=(it.how==='ar'?'AR':it.how==='demo'?'Vježba':'Ručno')+' · '+new Date(it.t).toLocaleString('hr-HR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+(it.dy!=null&&Math.abs(it.dy)>=0.02?' · razlika visine '+fmtCm(Math.abs(it.dy)):'');
+    a.append(len,meta);
+    const del=document.createElement('button');del.className='del';del.textContent='Obriši';
+    del.onclick=()=>{items.splice(i,1);save();render()};
+    d.append(a,del);
+    if(it.how!=='man'){
+      const c=document.createElement('div');c.className='chk';
+      const lab=document.createElement('label');lab.textContent='Metar (m):';lab.htmlFor='chk'+i;
+      const inp=document.createElement('input');inp.id='chk'+i;inp.inputMode='decimal';inp.placeholder='npr. 3,20';
+      if(it.real)inp.value=String(it.real).replace('.',',');
+      const pill=document.createElement('span');
+      const upd=()=>{const r=parseNum(inp.value);it.real=r&&r>0?r:null;save();
+        if(it.real){const pct=(it.len-it.real)/it.real*100;const cm=(it.len-it.real);
+          pill.className='pill '+(Math.abs(pct)<=2?'ok':'bad');
+          pill.textContent=(cm>=0?'+':'−')+fmtCm(Math.abs(cm))+' ('+(pct>=0?'+':'−')+Math.abs(pct).toLocaleString('hr-HR',{maximumFractionDigits:1})+' %)';
+        }else{pill.className='';pill.textContent=''}
+        summary()};
+      inp.addEventListener('change',upd);inp.addEventListener('input',()=>{clearTimeout(inp._t);inp._t=setTimeout(upd,500)});
+      c.append(lab,inp,pill);d.appendChild(c);
+      setTimeout(upd,0);
+    }
+    list.appendChild(d);
+  });
+  summary();
+}
+function summary(){
+  const chk=items.filter(i=>i.how==='ar'&&i.real);
+  if(!chk.length){$('avg').textContent='';return}
+  const errs=chk.map(i=>Math.abs(i.len-i.real));
+  const avg=errs.reduce((a,b)=>a+b,0)/errs.length;
+  const pct=chk.map(i=>Math.abs(i.len-i.real)/i.real*100).reduce((a,b)=>a+b,0)/chk.length;
+  $('avg').textContent='Provjereno metrom: '+chk.length+' · prosječna greška '+fmtCm(avg)+' ('+pct.toLocaleString('hr-HR',{maximumFractionDigits:1})+' %)';
+}
+function add(len,how,dy){items.unshift({len,how,dy:dy??null,t:Date.now(),real:null});save();render()}
+
+$('btnMan').onclick=()=>{const v=parseNum($('manLen').value);if(v&&v>0&&v<100){add(v,'man');$('manLen').value=''}else{$('manLen').focus()}};
+$('btnCopy').onclick=async()=>{
+  const txt='Mjerenje zida (K1), '+new Date().toLocaleString('hr-HR')+'\n'+items.map(i=>'- '+(i.how==='ar'?'AR':i.how==='demo'?'Vježba':'Ručno')+': '+fmtM(i.len)+(i.real?' | metar '+fmtM(i.real)+' | razlika '+fmtCm(i.len-i.real):'')).join('\n')+'\n'+$('avg').textContent+'\nUređaj: '+navigator.userAgent;
+  try{await navigator.clipboard.writeText(txt);$('btnCopy').textContent='Kopirano'}catch(e){$('btnCopy').textContent='Kopiranje nije dopušteno'}
+  setTimeout(()=>{$('btnCopy').textContent='Kopiraj rezultate'},1800);
+};
+
+/* ---------- status AR-a ---------- */
+function setStatus(kind,title,text){$('sDot').className='dot '+kind;$('sTitle').textContent=title;$('sText').textContent=text}
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+async function check(){
+  if(!window.isSecureContext){setStatus('no','AR nije dostupan','Stranica mora biti otvorena preko https.');return}
+  if(!navigator.xr){setStatus('no','AR nije dostupan u ovom pregledniku',inFrame?'Pregled unutar Claudea ne dopušta kameru. Za pravi test otvori ovu stranicu u Chromeu na Androidu, s adrese aplikacije MS Forge Dom.':'Treba Chrome na Androidu s uslugom Google Play Services for AR (ARCore).');return}
+  let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-ar')}catch(e){ok=false}
+  if(!ok){setStatus('no','Ovaj uređaj ne podržava AR u pregledniku',inFrame?'Pregled unutar Claudea blokira AR. Otvori stranicu izravno u Chromeu na Androidu.':'Provjeri je li instaliran Google Play Services for AR i jesi li u Chromeu.');return}
+  if(typeof THREE==='undefined'){setStatus('no','Nije se učitao 3D modul','Osvježi stranicu.');return}
+  setStatus('ok','AR je spreman','Pritisni gumb i dopusti kameru.');$('btnAR').disabled=false;
+}
+check();
+
+/* ---------- zajednički sloj ---------- */
+const ov=$('ov');let mode=null;let pts=[];
+function ovMsg(t){$('ovMsg').textContent=t}
+function ovLive(t){$('ovLive').textContent=t||''}
+['beforexrselect'].forEach(ev=>$('ovBar').addEventListener(ev,e=>e.preventDefault()));
+
+/* ---------- vježba bez kamere ---------- */
+let demoTimer=null,demoD=0;
+$('btnDemo').onclick=()=>{
+  mode='demo';pts=[];ov.className='on demo';
+  if(!$('demoMark')){const s=document.createElement('div');s.id='demoMark';s.className='demoMark';s.textContent='VJEŽBA – izmišljene mjere';ov.appendChild(s)}
+  $('ovAdd').disabled=true;ovMsg('Polako pomiči mobitel prema podu…');ovLive('');
+  setTimeout(()=>{if(mode==='demo'){$('ovAdd').disabled=false;ovMsg('Pod prepoznat. Krug stavi u prvi kut i dodirni +')}},1200);
+};
+function demoTick(){demoD=Math.min(3.18,demoD+0.06+Math.random()*0.02);ovLive(fmtM(demoD));if(demoD<3.18)demoTimer=setTimeout(demoTick,60)}
+
+/* ---------- pravi AR (WebXR hit-test) ---------- */
+let session=null,renderer,scene,camera,reticle,hitSrc=null,lineLive,markers=[],lines=[],hist=[];
+function vecFromReticle(){
+  // prosjek zadnjih položaja smanjuje podrhtavanje
+  if(!hist.length)return null;const v=new THREE.Vector3();hist.forEach(h=>v.add(h));return v.multiplyScalar(1/hist.length);
+}
+function mkLine(a,b,color){const g=new THREE.BufferGeometry().setFromPoints([a,b]);return new THREE.Line(g,new THREE.LineBasicMaterial({color}))}
+$('btnAR').onclick=async()=>{
+  try{
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}});
+  }catch(e){setStatus('no','AR se nije pokrenuo',(e&&e.message)||'Dopusti kameru i pokušaj ponovno.');return}
+  mode='ar';pts=[];hist=[];ov.className='on';$('ovAdd').disabled=true;ovMsg('Polako pomiči mobitel prema podu…');ovLive('');
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth,window.innerHeight);renderer.xr.enabled=true;
+  renderer.domElement.style.display='none';document.body.appendChild(renderer.domElement);
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,window.innerWidth/window.innerHeight,0.01,40);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xbbbbff,1));
+  reticle=new THREE.Mesh(new THREE.RingGeometry(0.045,0.06,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));
+  reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+  const viewer=await session.requestReferenceSpace('viewer');
+  hitSrc=await session.requestHitTestSource({space:viewer});
+  session.addEventListener('select',addPoint);
+  session.addEventListener('end',endAR);
+  const tmp=new THREE.Vector3();
+  renderer.setAnimationLoop((t,frame)=>{
+    if(!frame)return;const ref=renderer.xr.getReferenceSpace();
+    const hits=frame.getHitTestResults(hitSrc);
+    if(hits.length){const pose=hits[0].getPose(ref);
+      reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);
+      tmp.setFromMatrixPosition(reticle.matrix);hist.push(tmp.clone());if(hist.length>6)hist.shift();
+      if($('ovAdd').disabled){$('ovAdd').disabled=false;ovMsg(pts.length?'Krug stavi u drugi kut i dodirni +':'Pod prepoznat. Krug stavi u prvi kut i dodirni +')}
+      if(pts.length===1){const p=vecFromReticle();
+        if(lineLive)scene.remove(lineLive);lineLive=mkLine(pts[0],p,0xffffff);scene.add(lineLive);
+        ovLive(fmtM(pts[0].distanceTo(p)))}
+    }else{reticle.visible=false;hist=[];if(!$('ovAdd').disabled){$('ovAdd').disabled=true;ovMsg('Izgubio sam pod – polako pomiči mobitel')}}
+    renderer.render(scene,camera);
+  });
+};
+function addPoint(){
+  if(mode==='demo'){
+    if(!pts.length){pts.push(1);demoD=0;ovMsg('Hodaj do drugog kuta i dodirni +');demoTick()}
+    else{clearTimeout(demoTimer);add(3.18,'demo',0);pts=[];ovLive('');ovMsg('Spremljeno: '+fmtM(3.18)+'. Možeš mjeriti sljedeći zid ili Gotovo.')}
+    return;
+  }
+  if(mode!=='ar'||!reticle||!reticle.visible)return;
+  const p=vecFromReticle();if(!p)return;
+  const mk=new THREE.Mesh(new THREE.SphereGeometry(0.015,16,12),new THREE.MeshBasicMaterial({color:0x2F5D45}));mk.position.copy(p);scene.add(mk);markers.push(mk);
+  if(!pts.length){pts.push(p);ovMsg('Hodaj do drugog kuta, mobitel prema podu, pa +');if(navigator.vibrate)navigator.vibrate(30)}
+  else{const a=pts[0];const len=a.distanceTo(p);const dy=p.y-a.y;
+    if(lineLive){scene.remove(lineLive);lineLive=null}
+    const ln=mkLine(a,p,0x2F5D45);scene.add(ln);lines.push(ln);
+    add(len,'ar',dy);pts=[];ovLive('');ovMsg('Spremljeno: '+fmtM(len)+'. Sljedeći zid ili Gotovo.');if(navigator.vibrate)navigator.vibrate([30,60,30])}
+}
+function undo(){
+  if(mode==='demo'){clearTimeout(demoTimer);pts=[];ovLive('');ovMsg('Krug stavi u prvi kut i dodirni +');return}
+  if(pts.length){pts=[];const m=markers.pop();if(m)scene.remove(m);if(lineLive){scene.remove(lineLive);lineLive=null}ovLive('');ovMsg('Krug stavi u prvi kut i dodirni +')}
+}
+function endAR(){
+  if(renderer){renderer.setAnimationLoop(null);renderer.domElement.remove();renderer.dispose()}
+  if(hitSrc){try{hitSrc.cancel()}catch(e){}}
+  session=null;hitSrc=null;renderer=null;markers=[];lines=[];lineLive=null;pts=[];mode=null;ov.className='';
+}
+$('ovAdd').onclick=addPoint;
+$('ovUndo').onclick=undo;
+$('ovEnd').onclick=()=>{if(mode==='ar'&&session){session.end()}else{clearTimeout(demoTimer);mode=null;pts=[];ov.className=''}};
+render();
+})();
+</script>
+
+</body></html>
