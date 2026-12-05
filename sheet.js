@@ -33,14 +33,14 @@ warnings(){const W=[],s=CP.site;
   if(CP.cfg.light==='sjena'&&CP.items.some(o=>o.t==='bed'&&/sunce/.test(o.sp)))W.push('Dvorište je u sjeni, a na tlocrtu su biljke za sunce – zamijeni ih paprati, kukurijekom, ždralinjakom ili šašem.');
   if(CP.photos.some(p=>p.ai&&!p.comp))W.push('Neki prijedlozi nisu zaključani: kuća i zid na njima su AI, ne s fotografije.');
   return W;},
-simpleCostView(v){const {ls,od,dd}=this.totals(),c=CP.cfg;const pl=plantSuggest(c.light,c.style);
-  const tag=p=>[p[3]==='auto'?'<span class="pill">domaća</span>':'',p[3]==='mraz'?'<span class="pill r">osjetljiva na mraz</span>':'',p[5]?'<span class="pill r">otrovna</span>':''].join('');
+simpleCostView(v){const {ls,od,dd}=this.totals(),c=CP.cfg;const pl=plantSuggest(c.light,c.style,c);
+  const tag=p=>{const s=Clim.stat(p,c);return [s==='auto'?'<span class="pill">domaća</span>':'',s==='mraz'?'<span class="pill r">osjetljiva na mraz</span>':'',p[5]?'<span class="pill r">otrovna</span>':''].join('')+(s==='mraz'?`<div class="muted">${esc(Clim.note(p,c))}</div>`:'');};
   v.innerHTML=`<div class="grid2"><div class="card"><h2>Okvirni trošak za oko ${c.area} m²</h2>
    <div class="calc" style="font-size:17px">Ukupno s 10 % nepredviđenog: <b>${Math.round(od).toLocaleString('hr-HR')}–${Math.round(dd).toLocaleString('hr-HR')} €</b></div>
    <table style="margin-top:8px"><tbody>${ls.map(l=>`<tr><td>${esc(l.n)}${l.notes.length?`<div class="muted">${esc(l.notes.join(', '))}</div>`:''}</td><td class="n">${fmt(l.q,l.q%1?1:0)} ${l.u}</td><td class="n">${Math.round(l.od).toLocaleString('hr-HR')}–${Math.round(l.do).toLocaleString('hr-HR')} €</td></tr>`).join('')}</tbody></table>
    <p class="muted">Okvirno, prema veličini dvorišta i stilu, cijene HR 2026. s radom. Ako radiš sam, trošak je bliže donjoj granici. Točan troškovnik daje profesionalni način (tlocrt i mjere).</p></div>
    <div class="card"><h2>Biljke za ${LIGHT[c.light][0].toLowerCase()}</h2>${pl.map(p=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(p[0])}</b> <span class="muted"><i>${esc(p[1])}</i> · ${esc(p[2])}</span><div class="muted">${esc(p[4])}</div>${tag(p)}</div>`).join('')}
-   <p class="muted">Otrovne biljke nisu za mjesto gdje se igraju djeca i psi. Vrste s EU popisa invazivnih ne predlažemo.</p></div></div>`;},
+   <p class="muted">${esc(Clim.line(c))}. Otrovne biljke nisu za mjesto gdje se igraju djeca i psi. Vrste s EU popisa invazivnih ne predlažemo.</p></div></div>`;},
 costView(v){if(CP.mode==='simple')return this.simpleCostView(v);const {ls,od,dd}=this.totals();
   v.innerHTML=`<div class="grid2"><div class="card"><h2>Količine i okvirni trošak</h2>
    <table><thead><tr><th>Stavka</th><th class="n">Količina</th><th class="n">€ od–do</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(l.n)}${l.notes.length?`<div class="muted">${esc(l.notes.slice(0,3).join(', '))}</div>`:''}</td><td class="n">${fmt(l.q,l.q%1?1:0)} ${l.u}</td><td class="n">${Math.round(l.od).toLocaleString('hr-HR')}–${Math.round(l.do).toLocaleString('hr-HR')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">Dodaj predmete na tlocrt ili radove ispod.</td></tr>'}</tbody></table>
@@ -74,7 +74,7 @@ async make(with3d){
   const {ls,od,dd}=this.totals();label(SIM?`OKVIRNI TROŠAK (OKO ${CP.cfg.area} M²)`:'KOLIČINE I OKVIRNI TROŠAK');
   for(const l of ls){x.font=F(400,25);x.fillStyle=INK;x.fillText(l.n,M,y);const r=`${fmt(l.q,l.q%1?1:0)} ${l.u} · ${Math.round(l.od)}–${Math.round(l.do)} €`;x.font=F(650,25);x.fillText(r,W-M-x.measureText(r).width,y);y+=12;x.fillStyle='#ddd8cc';x.fillRect(M,y,CW,1);y+=30;}
   x.font=F(650,28);x.fillStyle=INK;const tt=`Ukupno (+10 %): ${Math.round(od).toLocaleString('hr-HR')}–${Math.round(dd).toLocaleString('hr-HR')} €`;x.fillText(tt,M,y);y+=40;text('Cijene HR 2026., okvirno, s radom.',F(400,21),GR,34);
-  if(SIM){label('BILJKE');for(const p of plantSuggest(CP.cfg.light,CP.cfg.style))text(`• ${p[0]} (${p[1]})${p[5]?' – otrovna':''}${p[3]==='mraz'?' – osjetljiva na mraz':''}`,F(400,24),INK,34);}
+  if(SIM){label('BILJKE');for(const p of plantSuggest(CP.cfg.light,CP.cfg.style,CP.cfg))text(`• ${p[0]} (${p[1]})${p[5]?' – otrovna':''}${Clim.stat(p,CP.cfg)==='mraz'?' – osjetljiva na mraz':''}`,F(400,24),INK,34);text(Clim.line(CP.cfg),F(400,22),GR,32);}
   const chk=SIM?[]:[...this.warnings(),...(CP.checks||[])];if(chk.length){label('PROVJERITI');for(const w of chk)text('• '+w,F(400,24),INK,34);}
   y+=M;const out=document.createElement('canvas');out.width=W;out.height=y;out.getContext('2d').drawImage(c,0,0);return canvasBlob(out,'image/jpeg',0.9);}
 };
