@@ -8,15 +8,15 @@ lines(){const L=[];const add=(key,q,note)=>{if(q>0)L.push({key,q,note});};let pl
     else if(o.t==='block')add('blok',1,'ukrasni blok');
     else if(o.t==='tree')add('stablo',1,o.sp);else if(o.t==='shrub')add('grm',1,o.sp);
     else if(o.t==='bed'){const m2=o.w*o.h*0.8;add('priprema',+m2.toFixed(1),o.sp);add('trajnica',Math.round(m2*7),o.sp);plants[o.sp]=(plants[o.sp]||0)+Math.round(m2*7);}
-    else if(o.t==='light'||o.t==='lowlight')add('rasvjeta',1);});
+});
   (CP.works||[]).forEach(w=>{const v=w.v||{};
     if(w.type==='suhozid')add('suhozid',(v.d||0)*(v.v||0),'suhozid');else if(w.type==='potporni')add('potporni',(v.d||0)*(v.v||0),'potporni zid');
     else if(w.type==='drenaza')add('drenaza',v.d||0);else if(w.type==='staza')add('staza',v.m2||0,'kamena staza');else if(w.type==='terasa')add('staza',v.m2||0,'kamena terasa');
     else if(w.type==='corten')add('corten',v.d||0);else if(w.type==='gredica'){add('priprema',v.m2||0,'gredica');add('zemlja',+((v.m2||0)*0.25).toFixed(1),'gredica 25 cm');}
     else if(w.type==='iskop'){add('iskop',v.m3||0);if(v.odvoz)add('odvoz',v.m3||0);}});
   // spoji iste stavke
-  const m={};L.forEach(l=>{if(!m[l.key])m[l.key]={key:l.key,q:0,notes:[]};m[l.key].q+=l.q;if(l.note&&!m[l.key].notes.includes(l.note))m[l.key].notes.push(l.note);});
-  return Object.values(m).map(x=>{const p=PRICES[x.key];return Object.assign(x,{n:p.n,u:p.u,od:x.q*p.od,do:x.q*p.do,src:p.src});});},
+  const m={};const LL=Light.lines();L.forEach(l=>{if(!m[l.key])m[l.key]={key:l.key,q:0,notes:[]};m[l.key].q+=l.q;if(l.note&&!m[l.key].notes.includes(l.note))m[l.key].notes.push(l.note);});
+  return Object.values(m).map(x=>{const p=PRICES[x.key];return Object.assign(x,{n:p.n,u:p.u,od:x.q*p.od,do:x.q*p.do,src:p.src});}).concat(LL);},
 simpleLines(){const c=CP.cfg,A=Math.max(10,+c.area||100),st=c.style,L=[],r1=x=>Math.round(x*10)/10;
   const add=(key,q,note)=>{if(q>0){const p=PRICES[key];L.push({key,q,notes:note?[note]:[],n:p.n,u:p.u,od:q*p.od,do:q*p.do,src:p.src});}};
   const k={malo:0.6,srednje:1,novo:1.6}[c.bold]||1;const bed=(st==='kamen'||st==='nord'?0.18:st==='lako'?0.2:0.3)*k;
@@ -52,7 +52,8 @@ costView(v){if(CP.mode==='simple')return this.simpleCostView(v);const {ls,od,dd}
   $('#wadd').onclick=()=>{const t=$('#wt').value,v={};TYPES[t].f.forEach(([k,,d])=>v[k]=d);CP.works.push({type:t,v});saveProject();this.costView(v0());};
   wd.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{CP.works.splice(+b.dataset.wd,1);saveProject();this.costView(v0());});
   wd.querySelectorAll('[data-w]').forEach(e=>e.onchange=()=>{CP.works[+e.dataset.w].v[e.dataset.k]=parseFloat(String(e.value).replace(',','.'))||0;saveProject();this.costView(v0());});
-  $('#chk').oninput=e=>{CP.checks=e.target.value.split('\n').map(s=>s.trim()).filter(Boolean);saveProject();};},
+  $('#chk').oninput=e=>{CP.checks=e.target.value.split('\n').map(s=>s.trim()).filter(Boolean);saveProject();};
+  v.insertAdjacentHTML('beforeend',Light.card());Light.bindCard(()=>this.costView(v0()));},
 async listView(v){const S=CP.mode==='simple';v.innerHTML=`<div class="card"><h2>${S?'Podijeli prijedlog':'Gotov list'}</h2><p class="muted">${S?'Prije i poslije, plan, okvirni trošak i biljke na jednoj slici. Pošalji je majstoru, ukućanima ili si je spremi.':'Fotografije sada/prijedlog, tlocrt, 3D, količine, trošak i što provjeriti – na jednoj slici za slanje ili ispis.'}</p>
    <div class="row">${S?'':'<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="l3d" checked> s 3D pogledom</label>'}<button class="pri${S?' big':''}" id="lgen">Napravi sliku za slanje</button></div></div><div id="lout"></div>`;
   $('#lgen').onclick=async()=>{$('#lout').innerHTML='<p class="muted">Slažem…</p>';try{const b=await this.make(!S&&$('#l3d').checked);const u=URL.createObjectURL(b);
@@ -75,6 +76,7 @@ async make(with3d){
   for(const l of ls){x.font=F(400,25);x.fillStyle=INK;x.fillText(l.n,M,y);const r=`${fmt(l.q,l.q%1?1:0)} ${l.u} · ${Math.round(l.od)}–${Math.round(l.do)} €`;x.font=F(650,25);x.fillText(r,W-M-x.measureText(r).width,y);y+=12;x.fillStyle='#ddd8cc';x.fillRect(M,y,CW,1);y+=30;}
   x.font=F(650,28);x.fillStyle=INK;const tt=`Ukupno (+10 %): ${Math.round(od).toLocaleString('hr-HR')}–${Math.round(dd).toLocaleString('hr-HR')} €`;x.fillText(tt,M,y);y+=40;text('Cijene HR 2026., okvirno, s radom.',F(400,21),GR,34);
   if(SIM){label('BILJKE');for(const p of plantSuggest(CP.cfg.light,CP.cfg.style,CP.cfg))text(`• ${p[0]} (${p[1]})${p[5]?' – otrovna':''}${Clim.stat(p,CP.cfg)==='mraz'?' – osjetljiva na mraz':''}`,F(400,24),INK,34);text(Clim.line(CP.cfg),F(400,22),GR,32);}
+  if(!SIM&&Light.list().length){label('RASVJETA');text('• '+Light.summary(),F(400,24),INK,34);}
   const chk=SIM?[]:[...this.warnings(),...(CP.checks||[])];if(chk.length){label('PROVJERITI');for(const w of chk)text('• '+w,F(400,24),INK,34);}
   y+=M;const out=document.createElement('canvas');out.width=W;out.height=y;out.getContext('2d').drawImage(c,0,0);return canvasBlob(out,'image/jpeg',0.9);}
 };

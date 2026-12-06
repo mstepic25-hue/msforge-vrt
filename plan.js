@@ -107,21 +107,24 @@ selF(id,lab,opts,val){return `<div><label for="${id}">${lab}</label><select id="
 calcHtml(o){const c=stairCalc(o);return `<b>${c.n}</b> stepenica · visina <b>${fmt(c.R*100)} cm</b> · gazište <b>${Math.round(c.T*100)} cm</b> · dužina <b>${fmt(c.L,2)} m</b>${o.kind!=='drvo'?`<br>jedan blok ≈ <b>${c.kg} kg</b>, ukupno ≈ <b>${fmt(c.tot)} t</b>${c.kg>150?' – treba bager ili kran':''}`:''}`;},
 panel(){const p=this.panelEl;if(!p)return;const o=this.sel!=null?this.byId(this.sel):null;const qb=$('#qbar');if(qb)qb.innerHTML='';
   if(!o){p.innerHTML=`<h2>Dodaj na tlocrt</h2><div class="btns">${ADD.map(([t,n])=>`<button data-add="${t}">${n}</button>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button id="prop">${CP.proposal?'Vrati prijedlog':'Predloži raspored'}</button></div>
+    <div class="row" style="margin-top:10px"><button id="prop">${CP.proposal?'Vrati prijedlog':'Predloži raspored'}</button><button id="lprop2">💡 Predloži rasvjetu</button></div>
     <p class="muted">Kuća, zid i stijena su iz projekta i ne pomiču se. Dodirni predmet za uređivanje. Količine i trošak su na kartici „Količine”.</p>`;
     p.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>this.add(b.dataset.add));
+    $('#lprop2').onclick=()=>{if(Light.list().length&&!confirm('Zamijeniti sadašnja svjetla prijedlogom?'))return;this.push();const n=Light.propose();saveProject();this.render();if(window.V3&&V3.active())V3.rebuild();toast(`Predloženo ${n} svjetala – popis, napajanje i kabel su na kartici „Količine”.`,4000);};
     $('#prop').onclick=()=>{if(CP.items.length&&!confirm('Zamijeniti sadašnji raspored prijedlogom?'))return;this.push();CP.items=CP.proposal?JSON.parse(JSON.stringify(CP.proposal)):genProposal();this.sel=null;saveProject();this.render();};return;}
   let f='';
   if(o.t==='stairs')f=`<div class="f">${this.selF('k-kind','Vrsta',Object.entries(STAIR_KIND).map(([k,v])=>[k,v.n]),o.kind)}${this.num('k-H','Visina koju svladavaju (m)',o.H,0.01,0.1,6)}${this.num('k-W','Širina (m)',o.W,0.1,0.6,4)}</div><div class="calc" id="scalc">${this.calcHtml(o)}</div><p class="muted">Račun: 2 × visina + gazište ≈ 63 cm. Strelica = smjer gore.</p>`;
   else if(o.t==='path')f=`<div class="f">${this.num('k-L','Dužina (m)',o.L,0.25,0.5,30)}${this.num('k-W','Širina (m)',o.W,0.1,0.5,3)}</div>`;
   else if(o.t==='block')f=`<div class="f">${this.num('k-w','Dužina (m)',o.w,0.1,0.3,4)}${this.num('k-h','Širina (m)',o.h,0.1,0.3,4)}</div>`;
   else if(o.t==='tree'||o.t==='shrub')f=`<div class="f">${this.selF('k-sp','Vrsta',Object.keys(SP[o.t]).map(k=>[k,k]),o.sp)}</div>`;
+  else if(o.t==='light'||o.t==='lowlight')f=Light.panelHtml(o);
   else if(o.t==='bed')f=`<div class="f">${this.selF('k-sp','Biljke',Object.keys(SP.bed).map(k=>[k,k]),o.sp)}${this.num('k-w','Dužina (m)',o.w,0.1,0.4,10)}${this.num('k-h','Širina (m)',o.h,0.1,0.3,5)}</div>`;
   if(qb)qb.innerHTML=`<div class="qbar"><span class="qn">${NAME[o.t]} <b id="rotv">${Math.round(o.rot||0)}°</b></span><button id="rl" aria-label="Zakreni ulijevo 15°">↺</button><input type="range" id="k-rot" aria-label="Zakret" min="-180" max="180" step="1" value="${Math.round(o.rot||0)}"><button id="rr" aria-label="Zakreni udesno 15°">↻</button><button class="pri" id="done">Gotovo</button></div>`;
   p.innerHTML=`<h2>${NAME[o.t]}</h2>${f}
    <div class="row" style="margin-top:8px"><button id="smin">− Manje</button><button id="smax">+ Veće</button><button id="dup">Kopiraj</button><button class="warn" id="del">Obriši</button></div>`;
   const bind=(id,key,isNum)=>{const e=$('#'+id);if(!e)return;e.onfocus=()=>this.push();e.oninput=e.onchange=()=>{const v=isNum?parseFloat(String(e.value).replace(',','.')):e.value;if(isNum&&!isFinite(v))return;o[key]=v;saveProject();this.drawSvg();if(window.V3&&V3.active())V3.rebuild();const sc=$('#scalc');if(sc&&o.t==='stairs')sc.innerHTML=this.calcHtml(o);};};
-  bind('k-kind','kind');bind('k-H','H',1);bind('k-W','W',1);bind('k-L','L',1);bind('k-w','w',1);bind('k-h','h',1);bind('k-sp','sp');
+  bind('k-kind','kind');bind('k-H','H',1);bind('k-W','W',1);bind('k-L','L',1);bind('k-w','w',1);bind('k-h','h',1);bind('k-sp','sp');bind('k-Wl','W',1);
+  const lt=$('#k-lt');if(lt)lt.onchange=()=>{this.push();o.lt=lt.value;delete o.W;saveProject();this.render();if(window.V3&&V3.active())V3.rebuild();};
   const r3=()=>{if(window.V3&&V3.active())V3.rebuild();};const r=$('#k-rot');r.onpointerdown=()=>this.push();r.oninput=()=>{o.rot=+r.value;$('#rotv').textContent=o.rot+'°';saveProject();this.drawSvg();r3();};
   const nr=a=>((a+540)%360)-180;
   const st=d=>{this.push();o.rot=nr((o.rot||0)+d);saveProject();this.drawSvg();r3();r.value=Math.round(o.rot);$('#rotv').textContent=Math.round(o.rot)+'°';};$('#rl').onclick=()=>st(15);$('#rr').onclick=()=>st(-15);

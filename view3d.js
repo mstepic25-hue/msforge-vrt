@@ -69,7 +69,7 @@ function build(){
     else if(o.t==='shrub'){const r=SP.shrub[o.sp]||0.7;const m=new T.Mesh(new T.IcosahedronGeometry(r,1),mat(o.sp==='Hortenzija'?0x6f8f5a:0x3f6e3f,{flatShading:true}));m.scale.y=0.8;m.position.y=r*0.7;m.castShadow=true;g.add(m);}
     else if(o.t==='bed'){const col=new T.Color(SP.bed[o.sp]||'#6f9a5b');const n=Math.max(3,Math.round(o.w*o.h*7));for(let i=0;i<n;i++){const m=new T.Mesh(new T.IcosahedronGeometry(0.22+ri()*0.12,0),mat(col.getHex(),{flatShading:true}));m.material.color.offsetHSL(0,0,(ri()-0.5)*0.1);m.scale.y=o.sp==='Paprati'?0.9:0.6;m.position.set((ri()-0.5)*o.w,0.15,(ri()-0.5)*o.h);m.castShadow=true;g.add(m);}}
     else{const lm=mat(0x333333,{emissive:night?0xffc36a:0,emissiveIntensity:night?2:0});const m=new T.Mesh(o.t==='light'?new T.BoxGeometry(0.18,0.12,0.12):new T.CylinderGeometry(0.05,0.05,0.45,8),lm);m.position.y=o.t==='light'?0.1:0.22;g.add(m);
-      if(night){const pl=new T.PointLight(0xffb85c,o.t==='light'?2.2:1.1,o.t==='light'?6:3.5,2);pl.position.set(o.t==='light'?0.4:0,o.t==='light'?0.3:0.45,0);g.add(pl);}}
+      if(night){const k=window.Light?Math.min(2.5,Math.max(0.4,Light.watt(o)/LT[Light.type(o)].W)):1;const pl=new T.PointLight(0xffb85c,(o.t==='light'?2.2:1.1)*k,o.t==='light'?6:3.5,2);pl.position.set(o.t==='light'?0.4:0,o.t==='light'?0.3:0.45,0);g.add(pl);}}
     sc.add(g);});
   // šuma okolo
   const rf=rnd(5);for(let i=0;i<80;i++){const x=b.x0-25+rf()*(b.x1-b.x0+50),y=b.y0-10+rf()*(b.y1-b.y0+40);if(x>b.x0-1&&x<b.x1+1&&y<b.y1+1&&y>b.y0-1)continue;if(s.road&&y>s.road.y0-1&&y<s.road.y1+1)continue;
