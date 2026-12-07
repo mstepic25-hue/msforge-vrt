@@ -78,7 +78,6 @@ details summary{cursor:pointer;font-weight:600}
       <p class="muted" id="sText" style="font-size:.9rem"></p></div>
     </div>
     <button class="primary" id="btnAR" disabled>Pokreni AR mjerenje</button>
-    <button id="btnDemo">Pogledaj kako izgleda (vježba bez kamere)</button>
   </section>
 
   <section class="card">
@@ -131,7 +130,7 @@ details summary{cursor:pointer;font-weight:600}
 const $=id=>document.getElementById(id);
 const KEY='msf_mjeri_k1';
 let items=[];
-try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){items=[]}
+try{items=(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(i=>i.how!=='demo')}catch(e){items=[]}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
 const fmtM=v=>v.toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
 const fmtCm=v=>Math.round(v*100).toLocaleString('hr-HR')+' cm';
@@ -139,7 +138,7 @@ const parseNum=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.
 
 function render(){
   const list=$('list'); list.textContent='';
-  if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='Još nema mjerenja. Pokreni AR ili isprobaj vježbu.';list.appendChild(p)}
+  if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='Još nema mjerenja. Pokreni AR mjerenje ili upiši mjeru ručno.';list.appendChild(p)}
   items.forEach((it,i)=>{
     const d=document.createElement('div');d.className='m';
     const a=document.createElement('div');
@@ -208,12 +207,6 @@ function ovLive(t){$('ovLive').textContent=t||''}
 
 /* ---------- vježba bez kamere ---------- */
 let demoTimer=null,demoD=0;
-$('btnDemo').onclick=()=>{
-  mode='demo';pts=[];ov.className='on demo';
-  if(!$('demoMark')){const s=document.createElement('div');s.id='demoMark';s.className='demoMark';s.textContent='VJEŽBA – izmišljene mjere';ov.appendChild(s)}
-  $('ovAdd').disabled=true;ovMsg('Polako pomiči mobitel prema podu…');ovLive('');
-  setTimeout(()=>{if(mode==='demo'){$('ovAdd').disabled=false;ovMsg('VJEŽBA: samo pokazuje kako ide. Dodirni veliki + dolje (prvi kut), pa opet + (drugi kut). Mjere su izmišljene.')}},1200);
-};
 function demoTick(){demoD=Math.min(3.18,demoD+0.06+Math.random()*0.02);ovLive(fmtM(demoD));if(demoD<3.18)demoTimer=setTimeout(demoTick,60)}
 
 /* ---------- pravi AR (WebXR hit-test) ---------- */
