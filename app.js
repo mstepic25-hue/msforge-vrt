@@ -424,3 +424,19 @@ const Lock={st:{},
 
 /* ---------- pokretanje ---------- */
 DB.open().then(route).catch(e=>{$('#view').innerHTML=`<div class="card">Pohrana na uređaju nije dostupna (${esc(e.message)}). Otvori aplikaciju u Chromeu.</div>`;});
+
+/* Tipka Nazad na mobitelu = korak nazad u aplikaciji, ne izlaz (Mladen 7. 12. 2026.) */
+const HB={skip:false};
+function hbRoot(){return NAV.view==='home'&&!!document.querySelector('#view #mj')&&!document.querySelector('.ov');}
+function hbSync(){const g=history.state&&history.state.msg;
+  if(!hbRoot()){if(!g)history.pushState({msg:1},'');}
+  else if(g){HB.skip=true;history.back();}}
+window.addEventListener('popstate',()=>{if(HB.skip){HB.skip=false;return;}
+  const ov=document.querySelector('.ov');
+  if(ov)ov.remove();
+  else if(window.V3&&V3.active())V3.close();
+  else if(NAV.view==='proj'&&CP&&NAV.tab!=='slike'){NAV.tab='slike';route();}
+  else if(NAV.view==='home')route();
+  else $('#back').onclick();
+  setTimeout(hbSync,150);});
+document.addEventListener('click',()=>setTimeout(hbSync,150),true);
