@@ -212,7 +212,7 @@ $('btnDemo').onclick=()=>{
   mode='demo';pts=[];ov.className='on demo';
   if(!$('demoMark')){const s=document.createElement('div');s.id='demoMark';s.className='demoMark';s.textContent='VJEŽBA – izmišljene mjere';ov.appendChild(s)}
   $('ovAdd').disabled=true;ovMsg('Polako pomiči mobitel prema podu…');ovLive('');
-  setTimeout(()=>{if(mode==='demo'){$('ovAdd').disabled=false;ovMsg('Pod prepoznat. Krug stavi u prvi kut i dodirni +')}},1200);
+  setTimeout(()=>{if(mode==='demo'){$('ovAdd').disabled=false;ovMsg('VJEŽBA: samo pokazuje kako ide. Dodirni veliki + dolje (prvi kut), pa opet + (drugi kut). Mjere su izmišljene.')}},1200);
 };
 function demoTick(){demoD=Math.min(3.18,demoD+0.06+Math.random()*0.02);ovLive(fmtM(demoD));if(demoD<3.18)demoTimer=setTimeout(demoTick,60)}
 
@@ -258,7 +258,7 @@ $('btnAR').onclick=async()=>{
 };
 function addPoint(){
   if(mode==='demo'){
-    if(!pts.length){pts.push(1);demoD=0;ovMsg('Hodaj do drugog kuta i dodirni +');demoTick()}
+    if(!pts.length){pts.push(1);demoD=0;ovMsg('U stvarnosti sad hodaš do drugog kuta. Dodirni opet + dolje.');demoTick()}
     else{clearTimeout(demoTimer);add(3.18,'demo',0);pts=[];ovLive('');ovMsg('Spremljeno: '+fmtM(3.18)+'. Možeš mjeriti sljedeći zid ili Gotovo.')}
     return;
   }

@@ -1,3 +1,9 @@
+/* Majstor: ako je mobitel učitao staru stranicu bez Majstor skripti, učitaj ih sada pa otvori */
+function openMajstor(){if(typeof Majstor!=='undefined')return Majstor.open();
+  const f=['majstor-data.js','majstor-data-2.js','majstor-dl3d.js','majstor.js'];let i=0;
+  const next=()=>{if(i>=f.length){if(typeof Majstor!=='undefined')Majstor.open();else alertBox();return;}const s=document.createElement('script');s.src=f[i++]+'?v='+Date.now();s.onload=next;s.onerror=alertBox;document.body.appendChild(s);};
+  const alertBox=()=>{if(typeof toast==='function')toast('Majstor se nije učitao – zatvori i ponovno otvori aplikaciju');};
+  next();}
 /* MS Forge Vrt – aplikacija: projekti, pohrana, slike, Gemini, zaključavanje */
 'use strict';
 const $=s=>document.querySelector(s);
@@ -40,7 +46,7 @@ $('#back').onclick=()=>{if(NAV.view==='majstor'){if(Majstor.back())return;NAV.vi
 document.querySelectorAll('#tabs [data-t]').forEach(b=>b.onclick=()=>{if(window.V3&&V3.active())V3.close();NAV.tab=b.dataset.t;route();});
 async function route(){
   const v=$('#view');$('#main').scrollTop=0;
-  if(NAV.view==='majstor'){$('#tabs').style.display='none';return Majstor.open();}
+  if(NAV.view==='majstor'){$('#tabs').style.display='none';return openMajstor();}
   if(NAV.view==='home'||!CP){$('#tabs').style.display='none';return homeView(v);}
   const S=CP.mode==='simple';if(S&&NAV.tab==='tlocrt')NAV.tab='slike';
   $('#tabs').style.display='';document.querySelectorAll('#tabs [data-t]').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.t===NAV.tab));b.style.display=S&&(b.dataset.t==='tlocrt'||b.dataset.t==='postavke')?'none':'';});
@@ -71,7 +77,7 @@ async function homeView(v){
   h+=`<div class="row" style="justify-content:center;margin-top:6px"><button id="ip">Uvezi projekt iz datoteke</button></div>
    <p class="muted" style="text-align:center;margin-top:14px">Za instalaciju: u Chromeu izbornik ⋮ → „Dodaj na početni zaslon”.</p>`;
   v.innerHTML=h;
-  $('#mj').onclick=()=>Majstor.open();
+  $('#mj').onclick=()=>openMajstor();
   $('#snap').onclick=()=>simpleWizard(v);
   $('#np').onclick=()=>wizard(v);
   $('#ip').onclick=()=>$('#fileProj').click();
